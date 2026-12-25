@@ -205,6 +205,30 @@
   .hstrip i{position:absolute;top:2px;bottom:2px;border-radius:4px;}
   .hstrip b{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--bad);box-shadow:0 0 0 1px rgba(255,255,255,.6);}
   .hstrip-lb{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-top:3px;font-family:var(--mono);}
+  /* 한눈에 보기(9.27.0) — 홈 카드의 납기·자재·서류 줄, 현장 요약 칸, 일정의 납기 ◆ */
+  .hsum{margin-top:10px;border-top:1px solid var(--line);font-size:12.5px;}
+  .hsum .hl{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .hsum .hl:last-child{border-bottom:none;padding-bottom:0;}
+  .hsum .hl .k{flex:none;width:34px;color:var(--muted);}
+  .hsum .hl .v{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;}
+  .sumgrid .card{margin-top:0;}
+  .sumc{cursor:pointer;transition:.12s;}
+  .sumc:hover{border-color:var(--accent);}
+  .sumc[data-sumgo=""]{cursor:default;} .sumc[data-sumgo=""]:hover{border-color:var(--line);}
+  .sumc .sl[data-sumtab]{cursor:pointer;} .sumc .sl[data-sumtab]:hover .k{color:var(--accent);}
+  .sumc .sl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;}
+  .sumc .sl:first-child{border-top:none;padding-top:0;} .sumc .sl:last-child{padding-bottom:0;}
+  .sumc .sl .k{color:var(--muted);flex:none;}
+  .sumc .sl .v{text-align:right;min-width:0;overflow-wrap:anywhere;}
+  .gdue{position:absolute;top:50%;transform:translateY(-50%);height:26px;display:flex;align-items:center;padding:0;border:0;background:none;font:inherit;font-size:11px;font-weight:700;color:var(--warn);cursor:pointer;overflow:hidden;white-space:nowrap;z-index:1;}
+  .gdue .gd{flex:none;width:var(--cw);text-align:center;font-size:13px;}
+  .gdue .gl{overflow:hidden;text-overflow:ellipsis;padding-right:4px;}
+  .gdue.over{color:var(--bad);} .gdue.got{color:var(--muted);opacity:.7;}
+  .chip.due{background:var(--warn-soft);color:var(--warn);}
+  .chip.due.over{background:var(--bad-soft);color:var(--bad);}
+  .chip.due.got{background:var(--surface-3);color:var(--muted);opacity:.75;}
+  .ordcard.flash{box-shadow:0 0 0 2px var(--accent);}
   .cell .mlab{font-size:9px;color:var(--accent);font-weight:800;margin-left:3px;letter-spacing:-.02em;}
   .cell.alt{background:color-mix(in srgb,var(--accent-soft) 55%,transparent);}
   .cell.alt.out{background:var(--surface-2);}
@@ -843,7 +867,9 @@ const IC={
 const svg=(p,c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="${c||''}">${p}</svg>`;
 /* 공간생각 로고 (명함 기준 벡터 재현) */
 const LOGO_SVG=(color,w)=>`<svg viewBox="0 0 1030 660" width="${w}" fill="none" stroke="${color}" stroke-width="17" stroke-miterlimit="10"><path d="M 12 651 L 12 262 L 430 58 L 664 268 L 664 407"/><path d="M 155 651 L 155 296 L 797 12 L 1013 268 L 1013 400"/><path d="M 4 651 L 506 651"/><path d="M 506 651 L 506 407 L 996 407 L 996 651 L 498 651"/></svg>`;
-const CO_DEFAULT={name:'공간생각 (thinkof_space)',ceo:'임종철',reg:'335-71-00599',addr:'인천광역시 미추홀구 염전로202번길 52 1층 103호',tel:'010-4841-8981 / 032-876-8981',email:'tofs@thinkofspace.com',biz:'인테리어',bizType:'실내건축공사업',bank:'신한은행 110-343-383501 임종철 (공간생각)'};
+/* 회사 정보 기본값은 비워 둔다(9.27.0, 사장님 12-23 「5나」) — 이 파일은 공개 저장소로 배포되므로 사업자번호·주소·전화·계좌를 소스에 두지 않는다.
+   실제 값은 장부(DB.company)에만 있고 「회사 정보」 창에서 고친다. 칸 이름은 그대로 두어야 빈 칸이 undefined 가 되지 않는다 */
+const CO_DEFAULT={name:'',ceo:'',reg:'',addr:'',tel:'',email:'',biz:'',bizType:'',bank:''};
 const CO=()=>DB.company||CO_DEFAULT;
 /* 직인(도장) — 대표자 이름 2×2 원형 인장 */
 function STAMP_SVG(w,name){
@@ -873,7 +899,7 @@ function docLogo(pos,baseW,mt){
 const KEY='tofs-hyunjang-v3';
 const DEFAULT_TRADES=['목공','철거','설비','타일','페인트','도배','필름','가구','전기','창호','금속','청소','통신'];
 /* schedView=null 이면 공정이 없는 현장은 달력으로 연다 — 날짜를 눌러 바로 추가하라고 */
-let DB, state={tab:'home', calMonth:'2026-07', schedView:null, siteSub:'sched', photoFilter:'전체', expScope:'one', estOpen:null, ctrOpen:null};
+let DB, state={tab:'home', calMonth:'2026-07', schedView:null, siteSub:'sum', photoFilter:'전체', expScope:'one', estOpen:null, ctrOpen:null};
 const load=()=>{try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return null;};
 const uid=()=>'id'+Math.random().toString(36).slice(2,9);
 
@@ -1304,7 +1330,7 @@ async function enterApp(){
 }
 
 /* ===== 앱 버전 표시 + 새 버전 확인 ===== */
-const APP_VERSION='9.26.0';
+const APP_VERSION='9.27.0';
 let verCheckedAt=0, verNew=null;
 async function fetchAppVersion(){
   const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});
@@ -1410,6 +1436,57 @@ const fdateF=d=>{if(!d)return'—';const[y,m,day]=d.split('-');return`${y}. ${m}
 const weeks=(a,b)=>Math.max(1,Math.ceil((new Date(b)-new Date(a))/6048e5));
 const daysBetween=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 
+/* ===== 한눈에 보기(9.27.0) — 숫자 계산 =====
+   홈 보드 · 현장 「요약」 탭 · 일정의 납기 ◆ · 정산이 모두 이 한 함수의 숫자를 쓴다.
+   읽기만 한다 — 장부에 아무것도 쓰지 않는다. 화면과 떼어 두었다(시험: tests/site-summary.cjs 가 이 구간을 떼어 돌린다). */
+/*SUM-CALC-BEGIN*/
+const SUM_DUE_DAYS=14;                                   /* 「2주 안 납기」 */
+const SUM_MAT_OK={'확정':1,'발주완료':1,'입고완료':1};     /* 정해진 자재 — 그 밖(미정·빈 칸)은 미정 */
+const sumShift=(k,n)=>{const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return dkey(d);};
+/* 이번 주 = 월요일~일요일 */
+const sumWeek=today=>{const back=(new Date(today+'T00:00:00').getDay()+6)%7;return[sumShift(today,-back),sumShift(today,6-back)];};
+/* ctrAmt(계약서) → 그 계약서의 금액. 안 주면 적힌 금액 그대로 */
+function siteSummary(p,today,ctrAmt){
+  const i=p.info||{}, sch=p.schedule||[], amtOf=ctrAmt||(c=>+c.amount||0);
+  /* 일정 — 끝 날짜가 비면 하루짜리로 본다 */
+  const span=s=>[s.start||s.end||'',s.end||s.start||''];
+  const [w0,w1]=sumWeek(today);
+  const now=sch.filter(s=>{const[a,b]=span(s);return a&&a<=today&&today<=b;});
+  const next=sch.filter(s=>(s.start||'')>today).sort((a,b)=>a.start.localeCompare(b.start))[0]||null;
+  const week=sch.filter(s=>{const[a,b]=span(s);return a&&a<=w1&&b>=w0;}).length;
+  let prog=null;
+  if(i.start&&i.end){const t=daysBetween(i.start,today),tot=Math.max(1,daysBetween(i.start,i.end));prog=Math.max(0,Math.min(100,Math.round(t/tot*100)));}
+  /* 자재 — 스펙북에서 숨긴 줄과 레빗에서 빠진 줄은 세지 않는다 */
+  const hide=p.sbHide||[], all=p.materials||[];
+  const mats=all.filter(m=>hide.indexOf(m.id)<0&&!(m.rvt&&m.rvt.gone));
+  const und=mats.filter(m=>!SUM_MAT_OK[m.status]);
+  /* 발주 — 발주서(번호) 단위. 납기·상태는 발주서 화면과 같이 첫 줄 것을 쓴다 */
+  const pos=[], byPo={};
+  (p.orders||[]).forEach(o=>{let x=byPo[o.po];
+    if(!x){x=byPo[o.po]={po:o.po,supplier:(o.supplier||'').trim(),due:String(o.dueDate||''),status:o.status||'발주전',item:''};pos.push(x);}
+    if(!x.item&&(o.item||'').trim())x.item=o.item.trim();});
+  pos.forEach(x=>{x.day=x.due.split('T')[0];x.got=x.status==='입고완료';x.label=x.item||x.supplier||x.po||'발주';x.over=!!x.day&&!x.got&&x.day<today;});
+  const dated=pos.filter(x=>x.day).sort((a,b)=>a.due.localeCompare(b.due));
+  const pend=dated.filter(x=>!x.got), lim=sumShift(today,SUM_DUE_DAYS);
+  const overdue=pend.filter(x=>x.day<today), upcoming=pend.filter(x=>x.day>=today);
+  /* 서류 · 돈 — 계약 금액은 계약서 금액의 합(여러 장이면 합침), 계약서에 금액이 없으면 현장 정보의 계약금액 칸 */
+  const ests=p.estimates||[], ctrs=p.contracts||[];
+  const last=a=>a.map(x=>x.date||'').sort().pop()||'';
+  const ctrSum=ctrs.reduce((s,c)=>s+(+amtOf(c)||0),0), infoAmt=+i.amount||0;
+  const contract=ctrSum>0?ctrSum:infoAmt;
+  const exp=(p.expenses||[]).reduce((s,e)=>s+(+e.amount||0),0);
+  const labor=(p.workers||[]).reduce((s,w)=>s+(+w.labor||0)+(+w.expense||0),0);
+  return{
+    sched:{n:sch.length,done:sch.filter(s=>s.status==='완료').length,prog,now,next,week},
+    mat:{total:mats.length,ok:mats.length-und.length,und:und.length,skip:all.length-mats.length,groups:[...new Set(und.map(m=>(m.group||'').trim()||'미분류'))]},
+    ord:{n:pos.length,soon:upcoming.filter(x=>x.day<=lim).length,lim,overdue,upcoming,dated},
+    doc:{est:ests.length,estDate:last(ests),ctr:ctrs.length,ctrDate:last(ctrs)},
+    money:{contract,src:ctrSum>0?'ctr':(infoAmt?'info':''),exp,labor,spent:exp+labor,profit:contract-exp-labor}};
+}
+/*SUM-CALC-END*/
+/* 금액을 짧게 — 55,000,000 → 5,500만 · 123,000,000 → 1억 2,300만 (만 미만은 반올림) */
+const manwon=n=>{if(Math.abs(+n||0)<1e4)return won(n);const m=Math.round(n/1e4),e=Math.trunc(m/1e4),r=Math.abs(m%1e4);return e?`${e}억${r?' '+numf(r)+'만':''}`:numf(m)+'만';};
+
 const HOLIDAYS={'2026-01-01':'신정','2026-03-01':'삼일절','2026-05-05':'어린이날','2026-06-06':'현충일','2026-08-15':'광복절','2026-08-17':'대체휴일','2026-10-03':'개천절','2026-10-09':'한글날','2026-12-25':'성탄절'};
 
 /* trade colors */
@@ -1503,6 +1580,12 @@ function renderTabs(){const t=document.getElementById('tabs');
 
 function renderHead(){
   const p=proj(),i=p.info;
+  /* 프로젝트 금액(9.27.0, 사장님 12-25 「가」) — 요약 · 정산과 같은 규칙: 계약서 금액(여러 장이면 합), 계약서에 금액이 없으면 현장 정보의 계약금액 칸.
+     계약서에서 온 금액이면 누를 때 계약서 탭으로 간다(현장 정보 창에서 고쳐도 이 숫자는 안 바뀌므로). 아니면 예전처럼 현장 정보 창 */
+  /* 머리는 모든 탭에서 맨 먼저 그려진다 — 여기서 계산이 죽으면 앱 전체가 안 보이므로, 실패하면 예전처럼 현장 정보 칸 금액으로 보인다 */
+  let hm={contract:+i.amount||0,src:'info'};
+  try{hm=siteSummary(p,todayStr(),x=>ctrAmount(p,x)).money;}catch(e){console.warn('프로젝트 금액 계산 실패 — 현장 정보 칸으로 보임',e);}
+  const byCtr=hm.src==='ctr', nC=(p.contracts||[]).length;
   document.getElementById('phead').innerHTML=`
   <div class="phead">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
@@ -1511,7 +1594,7 @@ function renderHead(){
       <button class="btn sm" id="editInfoBtn">${svg(IC.edit)}정보 수정</button>
     </div>
     <div class="amount" data-edit-info>
-      <div><div class="l">프로젝트 금액</div><div class="v num">${wonp(i.amount)} <small>부가세 ${esc(i.vat||'별도')}</small></div></div>
+      <div><div class="l">프로젝트 금액</div><div class="v num">${wonp(hm.contract)} <small>${byCtr?(nC>1?`계약서 ${nC}장 합`:'계약서 금액')+' · 부가세 별도':`부가세 ${esc(i.vat||'별도')}`}</small></div></div>
       <span class="chev">${svg(IC.chev)}</span>
     </div>
     <div class="pinfo">
@@ -1529,7 +1612,7 @@ function renderHead(){
       <button class="btn" id="copySched">${svg(IC.share)} 일정 보내기</button>
     </div>
   </div>`;
-  document.querySelector('[data-edit-info]').onclick=()=>openForm('info',i);
+  document.querySelector('[data-edit-info]').onclick=()=>{if(byCtr){state.tab='contract';render();}else openForm('info',i);};
   document.getElementById('editInfoBtn').onclick=()=>openForm('info',i);
   document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.goto;if(b.dataset.gosub)state.siteSub=b.dataset.gosub;render();});
   document.getElementById('copyInfo').onclick=()=>{const t=`${i.name}\n주소: ${i.address||'-'}\n출입비밀번호: ${i.entryNo||'-'}`;shareText(t,'현장정보');};
@@ -1729,9 +1812,10 @@ function wire(c){
 function vSchedule(c){
   const p=proj();
   /* 현장관리 = 일정 + 현장일지·사진 + 마감재 + 발주 (하위 탭) */
-  const raw=state.siteSub||'sched';
-  const sub=raw==='sched'?'sched':(raw==='ord'?'ord':((raw==='spec'||raw==='mat')?'spec':(raw==='labor'?'labor':(raw==='meas'?'meas':'site')))); /* 구버전 log/photo 값은 site로, mat(옛 마감재 탭)는 spec으로 흡수 (2026-09-07 통합) */
+  const raw=state.siteSub||'sum';
+  const sub=raw==='sum'?'sum':(raw==='sched'?'sched':(raw==='ord'?'ord':((raw==='spec'||raw==='mat')?'spec':(raw==='labor'?'labor':(raw==='meas'?'meas':'site'))))); /* 구버전 log/photo 값은 site로, mat(옛 마감재 탭)는 spec으로 흡수 (2026-09-07 통합). sum = 요약(9.27.0) */
   const subtabs=`<div class="subtabs">
+    <button class="${sub==='sum'?'on':''}" data-sub="sum">요약</button>
     <button class="${sub==='sched'?'on':''}" data-sub="sched">일정</button>
     <button class="${sub==='meas'?'on':''}" data-sub="meas">현장실측</button>
     <button class="${sub==='site'?'on':''}" data-sub="site">현장일지 · 사진</button>
@@ -1743,7 +1827,7 @@ function vSchedule(c){
     c.innerHTML=subtabs+`<div id="siteBody"></div>`;
     c.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{state.siteSub=b.dataset.sub;render();});
     const body=document.getElementById('siteBody');
-    if(sub==='spec')vMaterials(body); else if(sub==='ord')vOrders(body,true); else if(sub==='labor')vLabor(body,p); else if(sub==='meas')vMeasure(body,p); else renderSiteSub(body,p);
+    if(sub==='sum')vSiteSum(body,p); else if(sub==='spec')vMaterials(body); else if(sub==='ord')vOrders(body,true); else if(sub==='labor')vLabor(body,p); else if(sub==='meas')vMeasure(body,p); else renderSiteSub(body,p);
     return;
   }
   const today=todayStr();
@@ -1759,7 +1843,8 @@ function vSchedule(c){
   const view=state.schedView||(p.schedule.length?'timeline':'calendar');
   /* 달력은 공사기간이 아니라 '한 달 전체'를 그린다 — 기간 밖 날짜에도 공정을 넣을 수 있어야 하니까 */
   const mk=state.calMonth||(p.info.start||today).slice(0,7);
-  const scBody = view==='calendar' ? calMarkup(p,mk,today) : ganttMarkup(p,lo,hi,today);
+  const dues=siteSummary(p,today).ord.dated;   /* 발주서 납기(9.27.0) — 간트 맨 아래 줄과 달력에 ◆ */
+  const scBody = view==='calendar' ? calMarkup(p,mk,today,dues) : ganttMarkup(p,lo,hi,today,dues);
   const scN=p.schedule.length, scDone=p.schedule.filter(s=>s.status==='완료').length, scProg=p.schedule.filter(s=>s.status==='진행중').length;
   const todos=p.todos||[];
   c.innerHTML=`${subtabs}
@@ -1781,9 +1866,9 @@ function vSchedule(c){
     <button class="btn no-print" id="noticeBtn">${svg(IC.share)}공사 안내문</button>
     <button class="btn no-print" id="printSched">${svg(IC.print)}일정표 PDF</button>
   </div>
-  ${view==='calendar'?`<div class="tip">💡 <b>빈 날짜를 누르면</b> 공정을 바로 추가합니다 · <b>공정을 끌어다 놓으면</b> 날짜가 옮겨집니다(기간 유지) · <b>×</b>를 누르면 삭제, 이름을 누르면 수정됩니다.</div>`:''}
+  ${view==='calendar'?`<div class="tip">💡 <b>빈 날짜를 누르면</b> 공정을 바로 추가합니다 · <b>공정을 끌어다 놓으면</b> 날짜가 옮겨집니다(기간 유지) · <b>×</b>를 누르면 삭제, 이름을 누르면 수정됩니다.${dues.length?' · <b>◆</b>는 발주 납기 — 누르면 그 발주서로 갑니다.':''}</div>`:''}
   ${scBody}
-  ${view==='timeline'?`<div class="glegend"><span class="lg"><i class="gsw dash"></i>예정</span><span class="lg"><i class="gsw fill"></i>진행중</span><span class="lg"><i class="gsw done"></i>완료</span><span class="lg"><i class="gsw wknd"></i>주말·공휴일</span><span class="lg"><i class="gsw tdy"></i>오늘</span></div>`:''}
+  ${view==='timeline'?`<div class="glegend"><span class="lg"><i class="gsw dash"></i>예정</span><span class="lg"><i class="gsw fill"></i>진행중</span><span class="lg"><i class="gsw done"></i>완료</span><span class="lg"><i class="gsw wknd"></i>주말·공휴일</span><span class="lg"><i class="gsw tdy"></i>오늘</span>${dues.length?'<span class="lg"><b style="color:var(--warn)">◆</b>발주 납기 (누르면 발주서로)</span>':''}</div>`:''}
   <div class="todos">
     <div class="card"><div class="card-h"><span class="ct">해야할 일</span><span class="cs">${todos.filter(t=>!t.done).length}개</span></div>
       <div class="pad" style="padding-top:8px">
@@ -1811,10 +1896,17 @@ function vSchedule(c){
   c.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{p.todos=p.todos.filter(x=>x.id!==b.dataset.todoDel);save();render();});
   wire(c);
   wireCalChips(c);
+  /* 납기 ◆ → 그 발주서로. 달력 칸의 「눌러서 공정 추가」로 번지지 않게 막는다 */
+  c.querySelectorAll('[data-due-po]').forEach(b=>b.onclick=e=>{e.stopPropagation();state.siteSub='ord';state.ordFocus=b.dataset.duePo;render();});
 }
+/* 같은 날 납기 묶음 → ◆ 하나. 누르면 갈 발주서는 지난 것 → 아직 안 들어온 것 → 첫째 순 */
+const dueByDay=dues=>{const by={};(dues||[]).forEach(x=>{(by[x.day]=by[x.day]||[]).push(x);});return by;};
+const dueMark=g=>{const x=g.find(y=>y.over)||g.find(y=>!y.got)||g[0];
+  return{po:x.po,cls:g.some(y=>y.over)?'over':(g.every(y=>y.got)?'got':''),label:x.label+(g.length>1?` 외 ${g.length-1}`:''),
+    tip:g.map(y=>`${fdt(y.due)} ${y.label} (${y.status})`).join(' · ')+' — 누르면 발주서로'};};
 
-/* 간트 타임라인 — 공정(행) × 날짜(열), 기간 막대. 인테리어 공정표 형식 */
-function ganttMarkup(p,lo,hi,today){
+/* 간트 타임라인 — 공정(행) × 날짜(열), 기간 막대. 인테리어 공정표 형식. dues = 발주서 납기(맨 아래 줄) */
+function ganttMarkup(p,lo,hi,today,dues){
   const dows=['일','월','화','수','목','금','토'];
   const days=[]; let cur=new Date(lo); const endD=new Date(hi); let g=0;
   while(cur<=endD&&g++<400){days.push(new Date(cur));cur.setDate(cur.getDate()+1);}
@@ -1845,16 +1937,28 @@ function ganttMarkup(p,lo,hi,today){
     return`<div class="grow"><div class="glabel"><span class="gdot" style="background:${col}"></span><span class="gpn">${esc(phase)}</span></div>
       <div class="gtrack"><div class="gcells gbg" style="grid-template-columns:repeat(${n},var(--cw))">${bgCells}</div>${bars}</div></div>`;
   }).join('') || `<div class="grow"><div class="glabel" style="color:var(--faint)">—</div><div class="gtrack" style="display:flex;align-items:center;padding-left:16px;color:var(--faint);font-size:12.5px">등록된 공정이 없습니다. 우측 상단 <b style="margin:0 4px">공정 추가</b>로 시작하세요.</div></div>`;
+  /* 납기 줄(9.27.0) — 화면에만 그린다(고객에게 나가는 일정표 PDF는 printSchedule 이 따로 그려서 안 나감).
+     글자는 다음 ◆ 앞까지만(길어도 7칸) — 날짜가 붙어 있으면 ◆ 만 남는다 */
+  let dueRow='';
+  if(dues&&dues.length){
+    const inGrid=k=>k>=lo&&k<=hi&&idxOf(k)<n;   /* 간트는 날짜를 400칸까지만 그린다 */
+    const by=dueByDay(dues), inR=Object.keys(by).filter(inGrid).sort(), out=dues.filter(x=>!inGrid(x.day)).length;
+    const marks=inR.map((k,j)=>{const mk=dueMark(by[k]), idx=idxOf(k), gap=j+1<inR.length?idxOf(inR[j+1])-idx:n-idx;
+      return`<button class="gdue ${mk.cls}" style="left:calc(var(--cw) * ${idx});max-width:calc(var(--cw) * ${Math.max(1,Math.min(gap,7))})" data-due-po="${esc(mk.po)}" title="${esc(mk.tip)}"><span class="gd">◆</span><span class="gl">${esc(mk.label)}</span></button>`;}).join('');
+    dueRow=`<div class="grow gduerow"><div class="glabel"><span class="gdot" style="background:var(--warn);transform:rotate(45deg)"></span><span class="gpn">납기${out?` <span class="sub" style="font-weight:500">· 기간 밖 ${out}</span>`:''}</span></div>
+      <div class="gtrack"><div class="gcells gbg" style="grid-template-columns:repeat(${n},var(--cw))">${bgCells}</div>${marks}</div></div>`;
+  }
   return`<div class="gwrap"><div class="gantt" style="--n:${n}">
     <div class="grow ghrow"><div class="glabel ghcorner">공정</div>
       <div class="gtrack ghtrack"><div class="gmonrow">${monthRow}</div><div class="gcells gdrow" style="grid-template-columns:repeat(${n},var(--cw))">${dayHead}</div></div></div>
     ${rows}
+    ${dueRow}
   </div></div>`;
 }
 
 /* 한 달 달력 — 공정이 없어도 항상 그린다. 빈 칸을 눌러 추가하고, 칩을 끌어 옮긴다. */
-function calMarkup(p,mk,today){
-  const dows=['일','월','화','수','목','금','토'];
+function calMarkup(p,mk,today,dues){
+  const dows=['일','월','화','수','목','금','토'], dueBy=dueByDay(dues);
   const [my,mm]=mk.split('-').map(Number);
   const first=new Date(my,mm-1,1), last=new Date(my,mm,0);
   const start=new Date(first); start.setDate(1-first.getDay());
@@ -1866,9 +1970,12 @@ function calMarkup(p,mk,today){
     const chips=items.map(s=>{const col=tradeColor(s.phase);const dn=s.status==='완료';
       return`<div class="chip ${dn?'done':''}" style="background:${mix(col,.15)};color:${col}" data-sid="${s.id}" data-day="${k}" data-e-type="schedule" data-e-id="${s.id}" title="${esc(s.phase)} (${s.status}) · ${esc(s.start)}~${esc(s.end)} — 끌어서 날짜 이동">
         ${dn?`<span class="ck">${svg(IC.check)}</span>`:''}<span class="cnm">${esc(s.phase)}</span><button class="cdel" data-schdel="${s.id}" title="${esc(s.phase)} 삭제">×</button></div>`;}).join('');
+    /* 그날 납기 ◆(9.27.0) — 공정 칩과 달리 끌거나 지울 수 없고, 누르면 발주서로 간다 */
+    const dm=dueBy[k]?dueMark(dueBy[k]):null;
+    const dueChip=dm?`<div class="chip due ${dm.cls}" data-due-po="${esc(dm.po)}" title="납기 · ${esc(dm.tip)}">◆<span class="cnm">${esc(dm.label)}</span></div>`:'';
     return`<div class="cell ${thisMo?'':'out'} ${k===today?'today':''}" data-qadd="${k}" style="cursor:pointer" title="눌러서 공정 추가">
       <span class="dn ${dow===0?'s0':''} ${dow===6?'s6':''}">${d.getDate()}${showMo?`<span class="mlab">${d.getMonth()+1}월</span>`:''}</span>${HOLIDAYS[k]?`<span class="hol">${HOLIDAYS[k]}</span>`:''}
-      <div class="chips">${chips}</div></div>`;
+      <div class="chips">${dueChip}${chips}</div></div>`;
   }).join('');
   return`<div class="cal">${dows.map((d,i)=>`<div class="dow s${i}">${d}</div>`).join('')}${cells}</div>`;
 }
@@ -1881,8 +1988,8 @@ function wireCalChips(c){
   c.querySelectorAll('[data-schdel]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     const p=proj(), s=p.schedule.find(x=>x.id===b.dataset.schdel); if(!s)return;
-    if(!confirm(`'${s.phase}' 공정을 삭제할까요?`))return;
-    p.schedule=p.schedule.filter(x=>x.id!==b.dataset.schdel); save(); render(); toast('공정을 삭제했습니다');});
+    /* 사장님 12-23: 묻지 않고 바로 삭제. 잘못 눌렀을 때 무엇이 지워졌는지 알도록 알림에 이름을 넣는다 */
+    p.schedule=p.schedule.filter(x=>x.id!==b.dataset.schdel); save(); render(); toast(`'${s.phase}' 공정을 삭제했습니다`,2600);});
   const cal=c.querySelector('.cal'); if(!cal)return;
   const dateAt=(x,y)=>{const el=document.elementFromPoint(x,y);const cell=el&&el.closest('.cell');return cell?cell.dataset.qadd:null;};
   let st=null;
@@ -2124,7 +2231,7 @@ function vMaterials(c){
     <button class="btn sm no-print" id="sbCopyBtn">스펙북 복사</button>
     ${p.materials.length?`<button class="btn sm no-print" id="matToDB">전체 자재DB로</button>`:''}
     <button class="btn accent no-print" id="specbookBtn">${svg(IC.print)}스펙북 미리보기 · 보내기</button>${addBtn('materials','마감재 추가')}</div>
-  <div class="tip">💡 <b>활용 팁</b> — 그룹은 <b>거실·주방</b>처럼 공간으로 나눠도 되고 <b>목공·도배</b>처럼 공정으로 나눠도 됩니다. 상태를 <b>확정</b>으로 바꾸면 발주 탭에서 발주로 연결하기 좋습니다.</div>
+  <div class="tip">💡 <b>활용 팁</b> — 그룹은 <b>거실·주방</b>처럼 공간으로 나눠도 되고 <b>목공·도배</b>처럼 공정으로 나눠도 됩니다. 상태를 <b>확정</b>으로 바꾸면 홈과 요약 탭의 <b>「확정 n / 전체」</b>에 바로 세어집니다.</div>
   ${(()=>{if(p.rvt&&p.rvt.project){const l=p.rvt.last||{};return`<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="tag" title="레빗 일람표와 연결됨">R 레빗 연동</span><span class="sub">${esc(p.rvt.project)} · 마지막 ${p.rvt.lastAt?rvtWhen(p.rvt.lastAt):'—'} · 추가 ${l.added||0} · 갱신 ${l.updated||0} · 제외 ${l.gone||0}</span><div class="spacer"></div><button class="btn sm no-print" id="rvtNow">지금 확인</button></div>`;}
     const pend=rvtPending(p);if(pend)return`<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="tag">R</span><span class="sub">레빗에서 보낸 자료가 있습니다 — <b>${esc(pend.project)}</b> (${((pend.payload||{}).items||[]).length}개 품목)</span><div class="spacer"></div><button class="btn sm accent no-print" id="rvtLink">연결하기</button></div>`;
     return'';})()}
@@ -2391,6 +2498,9 @@ function vOrders(c,inSite){
   document.getElementById('newPOBtn2')?.addEventListener('click',mk);
   c.querySelectorAll('[data-oscope]').forEach(b=>b.onclick=()=>{state.ordScope=b.dataset.oscope;render();});
   wireOrders(c,p);
+  /* 일정의 납기 ◆ 를 눌러 왔으면 그 발주서를 화면 가운데로 데려와 잠깐 테두리로 알려 준다 */
+  if(state.ordFocus){const el=c.querySelector('.ordcard[data-po="'+cssAttr(state.ordFocus)+'"]');state.ordFocus=null;
+    if(el){el.classList.add('flash');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}));setTimeout(()=>el.classList.remove('flash'),1800);}}
 }
 function orderCard(p,po){
   const items=p.orders.filter(o=>o.po===po), it=items[0], sp=!!it.showPrice;
@@ -4462,17 +4572,21 @@ function vExpenses(c){
 
 /* ===== 정산 ===== */
 function vSettle(c){
-  const p=proj(),i=p.info; const contract=+i.amount||0;
-  const spent=p.expenses.reduce((s,e)=>s+(+e.amount||0),0);
+  const p=proj(),i=p.info;
+  /* 사장님 12-23 「3가」: 이익 = 계약 금액(계약서 금액, 없으면 현장 정보의 계약금액 칸) − (지출 + 노무비).
+     숫자는 한눈에 보기와 같은 siteSummary 에서 가져온다 — 화면마다 계산이 달라지지 않게 */
+  const mny=pr=>siteSummary(pr,todayStr(),x=>ctrAmount(pr,x)).money;
+  const m0=mny(p), contract=m0.contract, spent=m0.exp, lab=m0.labor;   /* spent = 지출 탭만(아래 종류별 구성이 이 값을 쓴다) */
   const byKind={}; p.expenses.forEach(e=>byKind[e.kind]=(byKind[e.kind]||0)+(+e.amount||0));
-  const profit=contract-spent; const margin=contract?Math.round(profit/contract*100):0;
-  const all=DB.projects.map(pr=>{const con=+pr.info.amount||0;const sp=pr.expenses.reduce((s,e)=>s+(+e.amount||0),0);return {id:pr.id,name:pr.info.name,status:pr.info.status,arch:isArchived(pr),con,sp,pf:con-sp,mg:con?Math.round((con-sp)/con*100):0};});
+  const profit=m0.profit; const margin=contract?Math.round(profit/contract*100):0;
+  const conSrc=m0.src==='ctr'?((p.contracts||[]).length>1?`계약서 ${p.contracts.length}장 합`:'계약서 금액')+' · 부가세 별도':(m0.src==='info'?`현장 정보 칸 · 부가세 ${esc(i.vat||'별도')}`:'계약서 · 현장 정보에 금액 없음');
+  const all=DB.projects.map(pr=>{const m=mny(pr);return {id:pr.id,name:pr.info.name,status:pr.info.status,arch:isArchived(pr),con:m.contract,sp:m.spent,pf:m.profit,mg:m.contract?Math.round(m.profit/m.contract*100):0};});
   all.sort((a,b)=>(a.arch?1:0)-(b.arch?1:0));
   const totC=all.reduce((s,x)=>s+x.con,0),totS=all.reduce((s,x)=>s+x.sp,0),totP=totC-totS;
   c.innerHTML=`
   <div class="vhead"><div><div class="t">정산 <span class="badge gray">대표·총괄 전용</span></div><div class="d">진행 중인 현장 전체와 이 현장의 계약 대비 손익을 확인합니다.</div></div></div>
-  <div class="card"><div class="card-h"><span class="ct">프로젝트별 정산</span><span class="cs">${all.length}개 현장</span></div>
-    <div class="tbl-wrap"><table><thead><tr><th>현장</th><th>상태</th><th class="r">계약금액</th><th class="r">지출</th><th class="r">이익</th><th class="r">이익률</th></tr></thead>
+  <div class="card"><div class="card-h"><span class="ct">프로젝트별 정산</span><span class="cs">${all.length}개 현장 · 계약금액 = 계약서 금액(없으면 현장 정보 칸) · 이익 = 계약금액 − (지출 + 노무비)</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>현장</th><th>상태</th><th class="r">계약금액</th><th class="r">지출+노무</th><th class="r">이익</th><th class="r">이익률</th></tr></thead>
     <tbody>${all.map(x=>`<tr style="cursor:pointer${x.arch?';opacity:.55':''}" data-openproj="${x.id}"><td class="strong">${esc(x.name)}${x.id===p.id?' <span class="tag">현재</span>':''}</td><td>${pill(x.status,PRJ_ST)}</td>
       <td class="r num">${won(x.con)}</td><td class="r num">${won(x.sp)}</td><td class="r num strong" style="color:${x.pf<0?'var(--bad)':'var(--good)'}">${won(x.pf)}</td><td class="r num">${x.mg}%</td></tr>`).join('')}
     <tr style="background:var(--surface-2)"><td class="strong">합계</td><td></td><td class="r num strong">${won(totC)}</td><td class="r num strong">${won(totS)}</td><td class="r num strong" style="color:${totP<0?'var(--bad)':'var(--good)'}">${won(totP)}</td><td class="r num strong">${totC?Math.round(totP/totC*100):0}%</td></tr>
@@ -4495,8 +4609,8 @@ function vSettle(c){
     </div>`;})()}
   <div class="vhead" style="margin-top:20px"><div class="t" style="font-size:14px">${esc(i.name)} 상세</div></div>
   <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
-    <div class="kpi"><div class="k">계약 금액</div><div class="v num">${won(contract)}</div><div class="s">부가세 ${esc(i.vat)}</div></div>
-    <div class="kpi"><div class="k">총 지출</div><div class="v num">${won(spent)}</div><div class="s">계약의 ${contract?Math.round(spent/contract*100):0}%</div></div>
+    <div class="kpi"><div class="k">계약 금액</div><div class="v num">${won(contract)}</div><div class="s">${conSrc}</div></div>
+    <div class="kpi"><div class="k">총 지출</div><div class="v num">${won(m0.spent)}</div><div class="s">계약의 ${contract?Math.round(m0.spent/contract*100):0}%${lab?` · 노무 ${won(lab)} 포함`:''}</div></div>
     <div class="kpi"><div class="k">예상 이익</div><div class="v num" style="color:${profit<0?'var(--bad)':'var(--good)'}">${won(profit)}</div><div class="s">이익률 ${margin}%</div></div>
     <div class="kpi"><div class="k">이익률</div><div class="v num" style="color:${margin<0?'var(--bad)':'var(--good)'}">${margin}<small>%</small></div><div class="bar"><i style="width:${Math.max(0,Math.min(100,margin))}%;background:${margin<0?'var(--bad)':'var(--good)'}"></i></div></div>
   </div>
@@ -4521,7 +4635,7 @@ function vSettle(c){
   </div></div>
   <div class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:center">
     <div><div class="k" style="font-size:12px;color:var(--muted)">최종 손익</div><div class="num" style="font-size:26px;font-weight:700;color:${profit<0?'var(--bad)':'var(--good)'}">${won(profit)}</div></div>
-    <div style="text-align:right" class="sub">계약 ${won(contract)} − 지출 ${won(spent)}<br>이익률 ${margin}%</div></div></div>`;
+    <div style="text-align:right" class="sub">계약 ${won(contract)} − 지출 ${won(spent)}${lab?` − 노무 ${won(lab)}`:''}<br>이익률 ${margin}%</div></div></div>`;
   c.querySelectorAll('[data-openproj]').forEach(b=>b.onclick=()=>{seeProj(b.dataset.openproj);render();});
 }
 
@@ -5199,6 +5313,44 @@ function openEstBundle(p,b){
 }
 
 /* ===== 홈 대시보드 — 진행 중인 현장 전체 일정 ===== */
+/* ===== 현장 「요약」 탭(9.27.0) — 이 현장의 일정 · 자재 · 발주 · 서류를 한 화면에 =====
+   보기만 한다(저장 없음). 칸을 누르면 그 탭으로, 「서류 · 돈」은 줄마다 그 탭으로 간다 */
+function vSiteSum(c,p){
+  const s=siteSummary(p,todayStr(),x=>ctrAmount(p,x)), sc=s.sched, m=s.mat, o=s.ord, d=s.doc, mo=s.money;
+  const sub=t=>`<span class="sub">${t}</span>`;
+  const sl=(k,v,go)=>`<div class="sl"${go?` data-sumtab="${go}"`:''}><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  const ph=x=>`<span class="tag" style="color:${tradeColor(x.phase)}">${esc(x.phase)}</span>`;
+  const due=x=>`<span class="num">${fdt(x.due)}</span> ${esc(x.label)}`;
+  const card=(go,title,cs,body)=>`<div class="card sumc" data-sumgo="${go}"><div class="card-h"><span class="ct">${title}</span><span class="cs">${cs}</span></div><div class="pad">${body}</div></div>`;
+  c.innerHTML=`<div class="sumgrid">
+    ${card('sched','일정',sc.n?`공정 ${sc.n}개 · 완료 ${sc.done}`:'공정 미등록',
+      sl('기간',sc.prog!=null?`<b class="num">${sc.prog}%</b> 지남`:sub('공사 기간 미입력'))+
+      sl('오늘',sc.now.length?sc.now.map(ph).join(' '):sub('작업 없음'))+
+      sl('다음',sc.next?`${ph(sc.next)} <span class="sub num">${fdate(sc.next.start)}~</span>`:sub('—'))+
+      sl('이번 주',`공정 <b class="num">${sc.week}</b>개`))}
+    ${card('spec','자재',m.total?`스펙북 ${m.total}줄`:'스펙북 없음',
+      m.total?sl('확정',`<b class="num">${m.ok} / ${m.total}</b>`)+
+        sl('미정',m.und?`<b class="num" style="color:var(--warn)">${m.und}</b>줄`:'<span style="color:var(--good)">없음</span>')+
+        (m.und?sl('미정인 곳',esc(m.groups.slice(0,4).join(' · '))+(m.groups.length>4?` 외 ${m.groups.length-4}`:'')):'')+
+        (m.skip?sl('세지 않은 줄',sub(`${m.skip}줄 (숨김 · 레빗 제외)`)):'')
+      :sub(m.skip?`세는 줄이 없습니다 (숨김 · 레빗 제외 ${m.skip}줄).`:'스펙북에 적은 자재가 없습니다.'))}
+    ${card('ord','발주',o.n?`발주서 ${o.n}건`:'발주서 없음',
+      o.n?(o.overdue.length?sl('지난 납기',`<b style="color:var(--bad)">${o.overdue.length}건</b> ${sub(due(o.overdue[0])+(o.overdue.length>1?' 외':''))}`):'')+
+        (o.upcoming.length?o.upcoming.slice(0,3).map((x,j)=>sl(j?'':'다가오는 납기',`<span style="${x.day<=o.lim?'color:var(--warn);font-weight:600':''}">${due(x)}</span>`)).join('')+(o.upcoming.length>3?sl('',sub(`외 ${o.upcoming.length-3}건`)):'')
+          :sl('다가오는 납기',sub(o.dated.length?'없음':'납기를 적은 발주서 없음')))
+      :sub('발주서가 없습니다.'))}
+    ${card('','서류 · 돈','줄을 누르면 그 탭으로',
+      sl('견적서',d.est?`<b class="num">${d.est}</b>판${d.estDate?' '+sub('최근 '+fdate(d.estDate)):''}`:sub('없음'),'est')+
+      sl('계약서',d.ctr?`<b class="num">${d.ctr}</b>장${d.ctrDate?' '+sub('최근 '+fdate(d.ctrDate)):''}`:sub('없음'),'contract')+
+      sl('계약 금액',mo.contract?`<b class="num">${won(mo.contract)}</b> ${sub(mo.src==='ctr'?(d.ctr>1?`계약서 ${d.ctr}장 합`:'계약서'):'현장 정보 칸')}`:sub('미입력'),'settle')+
+      (mo.spent?sl('쓴 돈',`<b class="num">${won(mo.spent)}</b> ${sub(mo.labor?'지출 + 노무':'지출')}`,'expenses'):''))}
+  </div>`;
+  c.querySelectorAll('[data-sumgo]').forEach(el=>el.onclick=e=>{
+    const row=e.target.closest('[data-sumtab]');
+    if(row){state.tab=row.dataset.sumtab;render();}
+    else if(el.dataset.sumgo){state.siteSub=el.dataset.sumgo;render();}});
+}
+
 function vHome(c){
   const today=todayStr();
   /* 이름·데이터가 없는 "새 프로젝트"는 아직 현장이 아니므로 집계·목록에서 제외 */
@@ -5224,8 +5376,18 @@ function vHome(c){
   };
   const homeTodoHtml=htSec('오늘',today)+htSec('어제',yest);
   const runningPh=act.reduce((s,p)=>s+(p.schedule||[]).filter(x=>x.start<=today&&today<=x.end&&x.status!=='완료').length,0);
+  /* 한눈에 보기(9.27.0) — 현장마다 일정·납기·자재·서류 숫자. 보기만 한다(저장 없음) */
+  const sums={};act.forEach(p=>{sums[p.id]=siteSummary(p,today,x=>ctrAmount(p,x));});
+  const tot=f=>act.reduce((s,p)=>s+f(sums[p.id]),0);
+  const weekN=tot(s=>s.sched.week), soonN=tot(s=>s.ord.soon), overN=tot(s=>s.ord.overdue.length), undN=tot(s=>s.mat.und), matN=tot(s=>s.mat.total);
   const cards=act.map(p=>{
     const i=p.info, sch=(p.schedule||[]);
+    const sm=sums[p.id], o=sm.ord, m=sm.mat, d=sm.doc, up=o.upcoming[0];
+    const dueV=(o.overdue.length?`<b style="color:var(--bad)">지난 납기 ${o.overdue.length}건</b>${up?' · ':''}`:'')+
+      (up?`<span style="${up.day<=o.lim?'color:var(--warn);font-weight:600':''}"><span class="num">${fdate(up.day)}</span> ${esc(up.label)}${o.upcoming.length>1?` 외 ${o.upcoming.length-1}건`:''}</span>`
+         :(o.overdue.length?'':`<span class="sub">${o.n?'남은 납기 없음':'발주서 없음'}</span>`));
+    const matV=m.total?`확정 <b class="num">${m.ok} / ${m.total}</b>${m.und?` <span class="sub">· 미정 ${m.und}</span>`:''}`:'<span class="sub">스펙북 없음</span>';
+    const docV=`${d.est?`견적서 ${d.est}판`:'<span class="sub">견적서 없음</span>'} · ${d.ctr?(d.ctr>1?`계약서 ${d.ctr}장`:'계약서'):'<span class="sub">계약서 없음</span>'}${sm.money.contract?` · <b class="num">${manwon(sm.money.contract)}</b>`:''}`;
     const nowPh=sch.filter(x=>x.start<=today&&today<=x.end);
     const nextPh=sch.filter(x=>x.start>today).sort((a,b)=>a.start.localeCompare(b.start))[0];
     const done=sch.filter(x=>x.status==='완료').length;
@@ -5261,15 +5423,20 @@ function vHome(c){
           ${nextPh?`<span>⏭️ <b>다음</b> <span class="tag">${esc(nextPh.phase)}</span> <span class="sub num">${fdate(nextPh.start)}~</span></span>`:''}
           ${i.statusMemo?`<span class="sub">📝 ${esc(i.statusMemo)}</span>`:''}
         </div>
+        <div class="hsum">
+          <div class="hl"><span class="k">납기</span><span class="v">${dueV}</span></div>
+          <div class="hl"><span class="k">자재</span><span class="v">${matV}</span></div>
+          <div class="hl"><span class="k">서류</span><span class="v">${docV}</span></div>
+        </div>
       </div></div>`;
   }).join('');
   c.innerHTML=`
-  <div class="vhead"><div><div class="t">우리 현장 한눈에</div><div class="d">진행 중인 모든 현장의 일정 현황입니다. 카드를 누르면 해당 현장으로 이동합니다.</div></div></div>
+  <div class="vhead"><div><div class="t">우리 현장 한눈에</div><div class="d">진행 중인 모든 현장의 일정 · 납기 · 자재 · 서류를 한눈에 봅니다. 카드를 누르면 그 현장의 요약으로 갑니다.</div></div></div>
   <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
-    <div class="kpi tint"><div class="k">진행 중 현장</div><div class="v num">${act.length}<small>곳</small></div></div>
-    <div class="kpi"><div class="k">오늘 진행 공정</div><div class="v num">${runningPh}<small>개</small></div></div>
-    <div class="kpi"><div class="k">해야할 일</div><div class="v num">${allTodos}<small>건</small></div></div>
-    <div class="kpi"><div class="k">완료·보관 현장</div><div class="v num">${arch.length}<small>곳</small></div></div>
+    <div class="kpi tint"><div class="k">진행 현장</div><div class="v num">${act.length}<small>곳</small></div><div class="s">완료 · 보관 ${arch.length}곳</div></div>
+    <div class="kpi"><div class="k">이번 주 공정</div><div class="v num">${weekN}<small>개</small></div><div class="s">오늘 진행 ${runningPh}개</div></div>
+    <div class="kpi"><div class="k">2주 안 납기</div><div class="v num">${soonN}<small>건</small></div>${overN?`<div class="s" style="color:var(--bad);font-weight:600">지난 납기 ${overN}건</div>`:'<div class="s">지난 납기 없음</div>'}</div>
+    <div class="kpi"><div class="k">미정 자재</div><div class="v num">${undN}<small>줄</small></div><div class="s">${matN?`확정 ${matN-undN} / ${matN}`:'스펙북 없음'}</div></div>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px">
     <div class="card"><div class="card-h"><span class="ct">메모</span><span class="cs">날짜별 자동 저장 — 날짜를 바꿔 지난 메모를 볼 수 있어요</span>
@@ -5278,13 +5445,13 @@ function vHome(c){
         <textarea id="homeMemo" placeholder="예: 다음주 목자재 발주 확인, 세금계산서 발행, 김실장 미팅…" style="width:100%;min-height:132px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:inherit;padding:10px 12px;font:inherit;font-size:13px;line-height:1.7;resize:vertical">${esc(DB.homeMemos[mdate]||'')}</textarea>
         ${memoDates.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">${memoDates.map(dd=>`<button class="tag" data-mdate="${dd}" style="cursor:pointer;border:1px solid var(--line);background:${dd===mdate?'var(--surface-2)':'transparent'};font-weight:${dd===mdate?'700':'500'}">${fdate(dd)}${dd===today?' · 오늘':''}</button>`).join('')}</div>`:''}
       </div></div>
-    <div class="card"><div class="card-h"><span class="ct">현장별 할 일</span><span class="cs">어제 · 오늘 — 지난 항목은 현장관리 탭에서</span></div>
+    <div class="card"><div class="card-h"><span class="ct">현장별 할 일</span><span class="cs">남은 할 일 ${allTodos}건 · 여기는 어제 · 오늘 것만 — 지난 항목은 현장관리 › 일정에서</span></div>
       <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:6px">
         ${homeTodoHtml||'<div class="sub" style="padding:6px 0">어제·오늘 할 일이 없습니다. 현장관리 탭에서 날짜와 함께 등록하세요.</div>'}
       </div></div>
   </div>
   ${cards||`<div class="card">${emptyB('진행 중인 현장이 없습니다.','')}</div>`}`;
-  c.querySelectorAll('[data-goproj]').forEach(cd=>cd.onclick=()=>{seeProj(cd.dataset.goproj);state.tab='schedule';render();});
+  c.querySelectorAll('[data-goproj]').forEach(cd=>cd.onclick=()=>{seeProj(cd.dataset.goproj);state.tab='schedule';state.siteSub='sum';render();});   /* 카드 → 그 현장의 요약 */
   /* 날짜별 메모 — 입력 자동저장, 날짜 이동 시 해당 날짜 메모 로드 */
   const hm=document.getElementById('homeMemo');let hmT=null;
   /* 칸을 떠나거나 화면이 숨겨지면 기다리던 저장을 바로 한다 — 그사이 최신본을 받으면 친 메모가 사라지던 틈 */
@@ -5298,7 +5465,7 @@ function vHome(c){
     const pr=DB.projects.find(x=>x.id===pid);const t=pr&&(pr.todos||[]).find(x=>x.id===tid);
     if(t){t.done=!t.done;save();render();}
   });
-  c.querySelectorAll('[data-goproj2]').forEach(b=>b.onclick=e=>{e.stopPropagation();seeProj(b.dataset.goproj2);state.tab='schedule';render();});
+  c.querySelectorAll('[data-goproj2]').forEach(b=>b.onclick=e=>{e.stopPropagation();seeProj(b.dataset.goproj2);state.tab='schedule';state.siteSub='sched';render();});   /* 할 일의 현장 이름 → 할 일이 있는 일정 탭 */
 }
 
 /* ===== 삼방향 동기화 — 견적서 내역 ↔ 마감재 내역 ↔ 스펙북 =====
@@ -5835,7 +6002,7 @@ function vContract(c){
     <button class="btn sm" data-company>회사 정보</button>
     <button class="btn green" id="newCtr">${svg(IC.plus)}새 계약서</button></div>
   ${p.contracts.length?`<div class="card"><div class="tbl-wrap"><table><thead><tr><th>공사명</th><th>계약일</th><th>도급인(갑)</th><th class="r">계약금액</th><th></th></tr></thead>
-    <tbody>${p.contracts.map(x=>`<tr style="cursor:pointer" data-open-ctr="${x.id}"><td class="strong">${esc(x.siteName)}</td><td class="num">${fdateF(x.date)}</td><td>${esc(x.clientCo||'—')}</td><td class="r num strong">${won(x.amount)}</td>
+    <tbody>${p.contracts.map(x=>`<tr style="cursor:pointer" data-open-ctr="${x.id}"><td class="strong">${esc(x.siteName)}</td><td class="num">${fdateF(x.date)}</td><td>${esc(x.clientCo||'—')}</td><td class="r num strong">${won(ctrAmount(p,x))}</td>
       <td><div class="row-actions no-print"><button class="icon-btn" data-del-ctr="${x.id}" title="삭제">${svg(IC.trash)}</button></div></td></tr>`).join('')}</tbody></table></div></div>`
    :`<div class="card">${emptyB('아직 만든 계약서가 없습니다. "새 계약서"로 시작하세요.','')}</div>`}`;
   document.getElementById('newCtr').onclick=newContract;
@@ -5870,6 +6037,9 @@ function ctrSyncAmount(p,ctr){
   if((+ctr.amount||0)===g)return false;
   ctr.amount=g; return true;                    /* 바뀌었을 때만 true */
 }
+/* 계약서 한 장의 금액(읽기만) — 견적서에 연동돼 있으면 지금 견적 총액, 아니면 적힌 금액.
+   계약서를 열 때 ctrSyncAmount 가 맞춰 넣는 값과 같다. 요약·정산은 보기만 하므로 여기서는 고쳐 쓰지 않는다 */
+const ctrAmount=(p,ctr)=>{const est=ctrEst(p,ctr);return est?estCalc(est).grand:(+ctr.amount||0);};
 const ctrEstLabel=est=>`${(est.name||'').trim()?est.name.trim()+' · ':''}${EST_TYPE[est.type]||'견적서'} · ${est.date||'날짜 없음'} · ${won(estCalc(est).grand)}`;
 /* 대금 지급 금액 — 각 행을 반올림하면 합이 계약총금액과 몇 원 어긋날 수 있다.
    계약서에서 '계약금+중도금+잔금 ≠ 총액'은 그대로 사고이므로, 비율 합이 정확히
@@ -6329,7 +6499,7 @@ function openForm(type,existing,preset){
 /* ===== new project ===== */
 function newProject(){const id=uid();
   DB.projects.push({id,info:{name:'새 프로젝트',client:'',contact:'',address:'',area:'',siteInfo:'',manager:'',entryNo:'',amount:0,vat:'별도',start:'',end:'',status:'진행중',statusMemo:'',memo:''},todos:[],schedule:[],payments:[],materials:[],orders:[],logs:[],photos:[],expenses:[],workers:[],as:[],files:[]});
-  seeProj(id);state.tab='schedule';save();render();openForm('info',proj().info);}
+  seeProj(id);state.tab='schedule';state.siteSub='sched';save();render();openForm('info',proj().info);}   /* 새 현장은 요약이 비어 있으니 예전처럼 일정 탭으로 */
 
 /* ===== 저장 · 백업 =====
    자동 저장(1.2초 지연)은 그대로 두고, 즉시 올리는 수단과
