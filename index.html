@@ -523,23 +523,25 @@
   .psheet .edg-wrap{margin-top:12px;}
   /* 폼(틀)은 흑백 — 색은 공정 막대에만 쓴다. 그래야 일정이 먼저 눈에 들어온다 */
   .psheet table.edg-t{width:100%;border-collapse:collapse;table-layout:fixed;}
-  .psheet .ed .edg-t th,.psheet .ed .edg-t td{border:1px solid #D5D5D5;height:19px;padding:0;text-align:center;overflow:hidden;color:#2B2B2B;vertical-align:middle;}
-  .psheet .ed .edg-t th.edg-hd{font-size:8px;font-weight:700;letter-spacing:.22em;color:#6E6E6E;background:#E6E6E6;}
-  .psheet .ed .edg-t th.edg-mo{font-size:8.5px;font-weight:600;letter-spacing:.16em;color:#4A4A4A;background:#E6E6E6;}
-  .psheet .ed .edg-t th.edg-dt{font-size:8.5px;font-weight:600;line-height:1.06;background:#F2F2F2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
-  .psheet .ed .edg-t th.edg-dt .dw{display:block;font-size:7.5px;font-weight:500;color:#8A8A8A;font-family:inherit;}
+  .psheet .ed .edg-t th,.psheet .ed .edg-t td{border:1px solid #D5D5D5;height:19px;padding:0;text-align:center;overflow:hidden;color:#2B2B2B;vertical-align:middle;line-height:1.1;}
+  /* 줄 높이(--rh) · 공종 글씨(--nm) · 날짜 글씨(--dt)는 printSchedule 이 공종 수와 날수에 맞춰 넣는다 */
+  .psheet .ed .edg-t tbody td{height:var(--rh);}
+  .psheet .ed .edg-t th.edg-hd{font-size:10px;font-weight:700;letter-spacing:.22em;color:#6E6E6E;background:#E6E6E6;}
+  .psheet .ed .edg-t th.edg-mo{font-size:11px;font-weight:600;letter-spacing:.16em;color:#4A4A4A;background:#E6E6E6;}
+  .psheet .ed .edg-t th.edg-mo .s{font-size:9.5px;letter-spacing:-.05em;}   /* 하루 이틀만 걸친 달 */
+  .psheet .ed .edg-t th.edg-dt{font-size:var(--dt);font-weight:600;letter-spacing:-.04em;height:27px;background:#F2F2F2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  .psheet .ed .edg-t th.edg-dt .dw{display:block;font-size:.86em;font-weight:500;color:#8A8A8A;font-family:inherit;}
   .psheet .ed .edg-t th.edg-dt.we{background:#DCDCDC;color:#3A3A3A;}
-  .psheet .ed .edg-t td.edg-no{font-size:8.5px;color:#8A8A8A;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F4F4F4;}
-  .psheet .ed .edg-t td.edg-ph{text-align:left;padding:0 8px;font-size:10px;font-weight:500;color:#1A1A1A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#F4F4F4;}
-  .psheet .ed .edg-t td.edg-ph .sw{display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:middle;}
+  .psheet .ed .edg-t td.edg-no{font-size:min(10px,var(--nm));color:#8A8A8A;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F4F4F4;}
+  .psheet .ed .edg-t td.edg-ph{text-align:left;padding:0 7px;font-size:var(--nm);font-weight:500;color:#1A1A1A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#F4F4F4;}
+  .psheet .ed .edg-t td.edg-ph .sw{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:middle;}
   .psheet .ed .edg-t td.edg-we{background:#EDEDED;}
-  .psheet .ed .edg-t td.edg-bar{padding:0 4px;text-align:center;}
-  .psheet .ed .edg-t .edg-bl{font-size:8px;font-weight:600;color:#1A1A1A;white-space:nowrap;letter-spacing:-.01em;}
+  .psheet .ed .edg-t td.edg-bar{font-size:min(11px,var(--nm));font-weight:700;color:#1A1A1A;}   /* 글씨 없이 색만 — 완료만 ✓ */
   .psheet .ed .edg-t td.edg-bigo{background:#FCFCFC;}
   /* 맨 아래 비고 — 현장에서 손으로 적는 자리 */
   .psheet .ed .edg-t tr.edg-memo td{height:34px;background:#FCFCFC;}
-  .psheet .ed .edg-t tr.edg-memo td.edg-memol{font-size:8px;font-weight:700;letter-spacing:.22em;color:#6E6E6E;background:#E6E6E6;}
-  /* 공정이 많으면 한 장에 넣기 위해 조인다. 견적서의 .cmp 와 이름이 겹치면 그쪽 규칙까지
+  .psheet .ed .edg-t tr.edg-memo td.edg-memol{font-size:10px;font-weight:700;letter-spacing:.22em;color:#6E6E6E;background:#E6E6E6;}
+  /* 공정이 많으면 한 장에 넣기 위해 머리를 조인다. 견적서의 .cmp 와 이름이 겹치면 그쪽 규칙까지
      끌려오므로(과거 .edt 사고) 일정표 전용 이름을 쓴다. */
   .psheet .ed.edg.edgc .ed-title{font-size:18px;margin-top:0;}
   .psheet .ed.edg.edgc .ed-sub{margin-top:4px;}
@@ -547,20 +549,20 @@
   .psheet .ed.edg.edgc .ed-band>div{padding:7px 18px 8px;}
   .psheet .ed.edg.edgc .ed-val{font-size:11px;margin-top:4px;}
   .psheet .ed.edg.edgc .edg-wrap{margin-top:9px;}
-  .psheet .ed.edg.edgc .edg-t th,.psheet .ed.edg.edgc .edg-t td{height:15px;}
-  .psheet .ed.edg.edgc .edg-t td.edg-ph{font-size:9px;}
   .psheet .ed.edg.edgc .edg-t tr.edg-memo td{height:24px;}
-  .psheet .ed.edg.edgc .edg-legend{margin-top:8px;}
-  .psheet .ed.edg.edgc .edg-foot{margin-top:7px;}
-  .psheet .edg-legend{display:flex;gap:18px;margin-top:10px;font-size:8.5px;color:#7A7A7A;align-items:center;flex-wrap:wrap;letter-spacing:.04em;}
+  .psheet .edg-legend{display:flex;gap:18px;font-size:10px;color:#7A7A7A;align-items:center;flex-wrap:wrap;letter-spacing:.04em;}
   .psheet .edg-legend span{display:inline-flex;align-items:center;}
   .psheet .edg-legend i{display:inline-block;width:15px;height:9px;margin-right:6px;border:1px solid #CFCFCF;vertical-align:middle;}
-  .psheet .edg-foot{margin-top:9px;font-size:9px;color:#7A7A7A;letter-spacing:.02em;}
-  /* 로고는 시트 맨 아래로 — 세로로 남는 자리를 margin-top:auto 가 먹어 바닥에 붙는다.
+  .psheet .edg-foot{margin-top:8px;font-size:10px;color:#7A7A7A;letter-spacing:.02em;}
+  /* 아래 글과 로고는 시트 맨 아래 한 줄 — 세로로 남는 자리를 margin-top:auto 가 먹어 바닥에 붙는다.
+     로고 자리는 높이를 못 박아 둔다. 로고가 더 커도 위로만 넘쳐서 두 장이 되지 않는다.
+     shortcut: 인쇄에서 로고가 약 80px 보다 높으면 표 아래와 겹친다 — 정사각형 로고를 쓰게 되면 printSchedule 의 488 · 458 을 줄인다.
      .ed.autoh 는 display:block 이라 그대로면 안 붙는다. 일정표만 flex 로 되돌린다. */
   .psheet .ed.edg.autoh{display:flex;flex-direction:column;min-height:178mm;}
-  .psheet .ed.edg .edg-sign{margin-top:auto;padding-top:16px;}
-  .psheet .ed.edg .edg-sign svg,.psheet .ed.edg .edg-sign img{display:inline-block;}
+  .psheet .edg-bot{display:flex;align-items:flex-end;gap:24px;margin-top:auto;padding-top:12px;}
+  .psheet .edg-nt{flex:1;}
+  .psheet .edg-sign{height:60px;display:flex;align-items:flex-end;}
+  .psheet .edg-sign svg,.psheet .edg-sign img{display:block;}
   /* 견적서 출력 시트 */
   .psheet .ecov{display:flex;flex-direction:column;align-items:center;min-height:250mm;padding-top:30px;}
   .psheet .ecov-title{font-size:21px;font-weight:700;letter-spacing:.5px;color:#1c1c1c;border-bottom:1px solid #ddd;padding:0 20px 22px;width:100%;text-align:center;}
@@ -1330,7 +1332,7 @@ async function enterApp(){
 }
 
 /* ===== 앱 버전 표시 + 새 버전 확인 ===== */
-const APP_VERSION='9.27.0';
+const APP_VERSION='9.28.0';
 let verCheckedAt=0, verNew=null;
 async function fetchAppVersion(){
   const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});
@@ -1487,7 +1489,9 @@ function siteSummary(p,today,ctrAmt){
 /* 금액을 짧게 — 55,000,000 → 5,500만 · 123,000,000 → 1억 2,300만 (만 미만은 반올림) */
 const manwon=n=>{if(Math.abs(+n||0)<1e4)return won(n);const m=Math.round(n/1e4),e=Math.trunc(m/1e4),r=Math.abs(m%1e4);return e?`${e}억${r?' '+numf(r)+'만':''}`:numf(m)+'만';};
 
-const HOLIDAYS={'2026-01-01':'신정','2026-03-01':'삼일절','2026-05-05':'어린이날','2026-06-06':'현충일','2026-08-15':'광복절','2026-08-17':'대체휴일','2026-10-03':'개천절','2026-10-09':'한글날','2026-12-25':'성탄절'};
+const HOLIDAYS={'2026-01-01':'신정','2026-03-01':'삼일절','2026-05-05':'어린이날','2026-06-06':'현충일','2026-08-15':'광복절','2026-08-17':'대체휴일','2026-10-03':'개천절','2026-10-09':'한글날','2026-12-25':'성탄절',
+  /* 2027 = 우주항공청 월력요항 24일. 해가 바뀌기 전에 다음 해를 더 넣는다 */
+  '2027-01-01':'신정','2027-02-06':'설 연휴','2027-02-07':'설날','2027-02-08':'설 연휴','2027-02-09':'대체휴일','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체휴일','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체휴일','2027-08-15':'광복절','2027-08-16':'대체휴일','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체휴일','2027-10-09':'한글날','2027-10-11':'대체휴일','2027-12-25':'성탄절','2027-12-27':'대체휴일'};
 
 /* trade colors */
 const TRADE={'철거':'#D24B3E','전기':'#2E86C1','설비':'#17A589','시스템에어컨':'#7DAE2E','창호·샷시':'#3F5BB0','창호':'#3F5BB0','목공':'#C8912E','필름':'#8E44AD','타일':'#149181','도배':'#C0952E','페인트':'#B85C46','도장':'#B85C46','조명':'#2E9AA8','가구':'#C57A3E','금속':'#6E7A8A','통신':'#3E77C0','탄성코트':'#C0507A','바닥재':'#5A6070','바닥':'#5A6070','준공청소':'#3E9A6A','청소':'#3E9A6A','이사':'#6E7480','타공':'#7A6A3A'};
@@ -2123,32 +2127,33 @@ function printSchedule(){
   const order=[], by={};
   p.schedule.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')||(a.end||'').localeCompare(b.end||''))
     .forEach(s=>{const key=s.phase||'기타'; if(!by[key]){by[key]=[];order.push(key);} by[key].push(s);});
-  const idxOf=ds=>daysBetween(start,ds);
+  /* 한 장에 맞추기 — 줄은 종이에 남는 높이를 줄 수로, 날짜 글씨는 하루 칸 폭으로, 공종 칸은 가장 긴 이름으로 정한다 */
+  const totalRows=Math.max(order.length,20);   /* 참고 양식처럼 빈 줄을 남겨 현장에서 손으로 채우게 */
+  const edgc=totalRows>=22, rh=Math.floor((edgc?488:458)/totalRows)-1, nm=Math.max(7,Math.min(14,rh-4));   /* 줄에 쓸 수 있는 높이(px)는 인쇄로 잰 값 */
+  const phW=Math.max(78,Math.min(150,30+Math.ceil(nm*.92*Math.max(0,...order.map(s=>s.length)))));
+  const cw=(1047-26-62-phW)/n, dt=Math.max(8,Math.min(12,(cw-1.5)/1.15)).toFixed(1);
   // 월 헤더(colspan)
   const months=[]; days.forEach(d=>{const my=d.getFullYear()+'-'+d.getMonth(); const last=months[months.length-1];
-    if(last&&last.my===my)last.span++; else months.push({my,span:1,label:d.getFullYear()+'. '+(d.getMonth()+1)+'월'});});
-  const monthTh=months.map(mo=>`<th class="edg-mo" colspan="${mo.span}">${mo.label}</th>`).join('');
+    if(last&&last.my===my)last.span++; else months.push({my,span:1,y:d.getFullYear()+'. ',m:(d.getMonth()+1)+'월'});});
+  const monthTh=months.map(mo=>{const w=mo.span*cw;return`<th class="edg-mo" colspan="${mo.span}">${w>75?mo.y+mo.m:w>16?`<span class="s">${mo.m}</span>`:''}</th>`;}).join('');
   const dateTh=days.map(d=>{const dow=d.getDay(),we=isWe(d);
     return`<th class="edg-dt${dow===0?' sun':dow===6?' sat':''}${we?' we':''}">${d.getDate()}<span class="dw">${dows[dow]}</span></th>`;}).join('');
-  // 공정 막대 행 — 기간만큼 colspan으로 연속 채움
-  const totalRows=Math.max(order.length,20);   /* 참고 양식처럼 빈 줄을 남겨 현장에서 손으로 채우게 */
+  /* 공정 막대 행 — 하루씩 어떤 상태인지 보고, 같은 상태가 이어지면 한 막대로 잇는다.
+     막대에는 글씨를 넣지 않는다(2026-12-26 사장님) — 칸이 좁으면 잘리고, 공종 이름은 왼쪽에 크게 있다. */
+  const LATE='rgba(180,86,74,.92)';   /* 완료는 옅게, 공정은 중간, 지연은 가장 진하게 */
   let rows='';
   for(let r=0;r<totalRows;r++){
-    const ph=order[r];
-    if(!ph){ const blanks=days.map(d=>`<td class="${isWe(d)?'edg-we':''}"></td>`).join('');
-      rows+=`<tr><td class="edg-no">${r+1}</td><td class="edg-ph"></td>${blanks}<td class="edg-bigo"></td></tr>`; continue; }
-    const col=tradeColor(ph); const segs=by[ph].slice().sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-    let cells=''; let idx=0;
-    while(idx<n){
-      const seg=segs.find(s=>idxOf(s.start)===idx);
-      if(seg){ const ei=Math.min(n-1,idxOf(seg.end)); const span=Math.max(1,ei-idx+1);
-        const dn=seg.status==='완료', late=seg.status==='지연';
-        const bg=late?'rgba(180,86,74,.20)':mix(col,dn?.20:.34);
-        cells+=`<td class="edg-bar" colspan="${span}" style="background:${bg}"><span class="edg-bl">${dn?'✓ ':''}${esc(seg.note||ph)}</span></td>`;
-        idx+=span;
-      } else { cells+=`<td class="${isWe(days[idx])?'edg-we':''}"></td>`; idx++; }
+    const ph=order[r], col=ph&&tradeColor(ph);
+    const st=days.map(d=>{const k=dkey(d), s=ph&&by[ph].find(s=>s.start&&s.start<=k&&k<=(s.end>s.start?s.end:s.start));
+      return s?(s.status==='완료'||s.status==='지연'?s.status:'공정'):'';});
+    let cells='';
+    for(let a=0,b;a<n;a=b){
+      b=a+1;
+      if(!st[a]){cells+=`<td class="${isWe(days[a])?'edg-we':''}"></td>`;continue;}
+      while(st[b]===st[a])b++;
+      cells+=`<td class="edg-bar" colspan="${b-a}" style="background:${st[a]==='지연'?LATE:mix(col,st[a]==='완료'?.20:.62)}">${st[a]==='완료'?'✓':''}</td>`;
     }
-    rows+=`<tr><td class="edg-no">${r+1}</td><td class="edg-ph"><span class="sw" style="background:${col}"></span>${esc(ph)}</td>${cells}<td class="edg-bigo"></td></tr>`;
+    rows+=`<tr><td class="edg-no">${r+1}</td><td class="edg-ph">${ph?`<span class="sw" style="background:${col}"></span>${esc(ph)}`:''}</td>${cells}<td class="edg-bigo"></td></tr>`;
   }
   /* 맨 아래 비고 — 참고 양식처럼 손으로 적는 자리를 한 칸 남긴다 */
   rows+=`<tr class="edg-memo"><td class="edg-memol" colspan="2">비 고</td><td colspan="${n+1}"></td></tr>`;
@@ -2156,15 +2161,14 @@ function printSchedule(){
      빼서 브랜드가 두 번 나오지 않게 한다 ('안 넣음'이면 견적서와 같은 글자 머리). */
   /* 로고는 시트 오른쪽 아래(서명 자리)에 둔다. 가로 위치는 회사설정의
      '공사일정표 로고 위치'를 그대로 따르고, '안 넣음'이면 머리에 글자 회사명을 쓴다. */
-  const schLogo=docLogo(CO().schedLogoPos||'오른쪽',110);
+  const lp=CO().schedLogoPos||'오른쪽', schLogo=docLogo(lp,110);
   /* 머리는 한 줄 — 제목(왼쪽) · 발행번호(오른쪽).
      일정표는 공정이 늘수록 아래 표가 중요해서 위쪽이 자리를 뺏으면 안 된다. */
   const head=`<div class="ed-hrow edg-head">
       <div>${edTitle('Schedule.','공 사 일 정 표')}</div>
       <div class="edg-brand">${schLogo?'':`<div class="ed-co">${esc(edBrand(CO().name))}</div>`}<div class="ed-no">№ ${esc(edDot(todayStr()))}</div></div>
     </div>`;
-  /* 머리를 줄인 뒤 실측: 21줄까지 한 장에 들어간다. 그 이상만 자동으로 조인다 */
-  const html=`<div class="ed edg autoh${totalRows>=22?' edgc':''}">
+  const html=`<div class="ed edg autoh${edgc?' edgc':''}" style="--rh:${rh}px;--nm:${nm}px;--dt:${dt}px">
     ${head}
     <div class="ed-band">
       <div><div class="ed-lab">PROJECT</div><div class="ed-val">${esc(i.name||'—')}</div></div>
@@ -2174,7 +2178,7 @@ function printSchedule(){
     </div>
     <div class="edg-wrap">
       <table class="edg-t">
-        <colgroup><col style="width:26px"><col style="width:78px">${days.map(()=>'<col>').join('')}<col style="width:62px"></colgroup>
+        <colgroup><col style="width:26px"><col style="width:${phW}px">${days.map(()=>'<col>').join('')}<col style="width:62px"></colgroup>
         <thead>
           <tr><th class="edg-hd" rowspan="2">NO</th><th class="edg-hd" rowspan="2">공 종</th>${monthTh}<th class="edg-hd" rowspan="2">비고</th></tr>
           <tr>${dateTh}</tr>
@@ -2182,14 +2186,18 @@ function printSchedule(){
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <div class="edg-legend">
-      <span><i style="background:${mix('#7B8395',.34)}"></i>공정 기간</span>
-      <span><i style="background:${mix('#12A45A',.20)}"></i>완료</span>
-      <span><i style="background:rgba(180,86,74,.20)"></i>지연</span>
-      <span><i style="background:#EDEDED"></i>주말 · 공휴일</span>
+    <div class="edg-bot"${lp==='왼쪽'?' style="flex-direction:row-reverse"':''}>
+      <div class="edg-nt">
+        <div class="edg-legend">
+          <span><i style="background:${mix('#7B8395',.62)}"></i>공정 기간</span>
+          <span><i style="background:${mix('#12A45A',.20)}"></i>완료 ✓</span>
+          <span><i style="background:${LATE}"></i>지연</span>
+          <span><i style="background:#EDEDED"></i>주말 · 공휴일</span>
+        </div>
+        <div class="edg-foot">※ 상기 공사일정은 현장 상황에 따라 일부 공정에 변동이 있을 수 있습니다.</div>
+      </div>
+      ${schLogo?`<div class="edg-sign">${schLogo}</div>`:''}${schLogo&&lp==='가운데'?'<div class="edg-nt"></div>':''}
     </div>
-    <div class="edg-foot">※ 상기 공사일정은 현장 상황에 따라 일부 공정에 변동이 있을 수 있습니다.</div>
-    ${schLogo?`<div class="edg-sign">${schLogo}</div>`:''}
   </div>`;
   showPreview('공사 일정표',html,true);
 }
