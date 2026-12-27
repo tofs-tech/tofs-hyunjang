@@ -1333,7 +1333,7 @@ async function enterApp(){
 }
 
 /* ===== 앱 버전 표시 + 새 버전 확인 ===== */
-const APP_VERSION='9.28.1';
+const APP_VERSION='9.28.2';
 let verCheckedAt=0, verNew=null;
 async function fetchAppVersion(){
   const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});
@@ -1698,10 +1698,12 @@ async function sheetToBlob(html,land){
     return await new Promise(r=>cv.toBlob(r,'image/png'));
   } finally { host.remove(); }
 }
+/* 앱이 만드는 문서 파일(PDF · 이미지 · 엑셀 · 워드)의 이름 — 예: 현장이름 견적서(2026.12.27). 날짜는 파일을 만드는 날 (2026-12-26 사장님) */
+const docName=(title,name)=>safeName(`${name||proj().info.name||'현장'} ${title}(${todayStr().replace(/-/g,'.')})`);
 /* 준비된 이미지들을 페이지별 파일로 즉시 공유 — 실패 시 자동으로 저장으로 전환 */
 async function shareBlobFiles(blobs,title,name){
   blobs=blobs.filter(Boolean); if(!blobs.length)return;
-  const base=`${(name||proj().info.name||'현장')} ${title}`;
+  const base=docName(title,name);
   const files=blobs.map((b,i)=>new File([b],base+(blobs.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));
   if(canShare()&&navigator.canShare&&navigator.canShare({files})){
     try{ await navigator.share({files,text:base}); return; }
@@ -1743,7 +1745,14 @@ function showCopyModal(t,label){
   ov.querySelector('#ccClose').onclick=close;
 }
 function toast(msg,ms){const d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(()=>d.remove(),ms||1600);}
-function openPrint(html,land){
+/* 브라우저는 저장되는 PDF 의 이름을 문서 제목에서 가져온다. 이름 끝에 .pdf 까지 넣어 준다 — 맥에서는 .pdf 가 빠지면 파일을 못 알아본다(2026-12-26 사장님) */
+function printAs(name,after){
+  document.title=name+'.pdf';
+  const done=()=>{document.title='TOFS';if(after)after();};
+  window.addEventListener('afterprint',done,{once:true});
+  try{window.print();}catch(e){toast('브라우저 인쇄가 제한되어 있습니다. Ctrl+P를 눌러보세요.');done();}
+}
+function openPrint(html,land,name){
   const pr=document.getElementById('printRoot'); if(!pr)return;
   pr.innerHTML=`<div class="psheet${land?' land':''}">${html}</div>`;
   // 용지 방향을 동적으로 지정(명명 @page는 일부 브라우저에서 무시됨 → 직접 주입)
@@ -1753,9 +1762,7 @@ function openPrint(html,land){
   let ps=document.getElementById('pageStyle'); if(!ps){ps=document.createElement('style');ps.id='pageStyle';document.head.appendChild(ps);}
   ps.textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:${isEd?'0':(land?'8mm':'12mm')};}`;
   document.body.classList.add('print-doc');
-  const done=()=>{document.body.classList.remove('print-doc');window.removeEventListener('afterprint',done);};
-  window.addEventListener('afterprint',done);
-  setTimeout(()=>{ try{window.print();}catch(e){toast('브라우저 인쇄가 제한되어 있습니다. Ctrl+P를 눌러보세요.');done();} },80);
+  setTimeout(()=>printAs(name,()=>document.body.classList.remove('print-doc')),80);
 }
 function showPreview(title,html,land,name){
   const pages=Array.isArray(html)?html:[html];
@@ -1774,7 +1781,7 @@ function showPreview(title,html,land,name){
   document.body.appendChild(ov);
   const close=()=>ov.remove();
   ov.querySelector('#pvClose').onclick=close;
-  ov.querySelector('#pvPrint').onclick=()=>openPrint(joined,land);
+  ov.querySelector('#pvPrint').onclick=()=>openPrint(joined,land,docName(title,name));
   /* 미리보기 열릴 때 페이지별 이미지를 미리 생성 — 버튼은 누른 즉시 공유(권한 만료 방지) */
   let sheetBlobs=null;
   const genBlobs=()=>(async()=>{const out=[];for(const pg of pages){out.push(await sheetToBlob(pg,land));}return out;})()
@@ -2642,7 +2649,7 @@ function printOrder(po){
   </div>
   <div class="ed-note"><span class="dash">—</span><div>상기와 같이 발주합니다.${sp?'':'<br>단가·금액은 별도 견적서에 따릅니다.'}</div></div>
   ${edFoot()}</div>`;
-  showPreview('발주서',html);
+  showPreview('발주서 '+po,html);
 }
 
 /* ── 현장실측: 계산 — 원값(벽 길이·방향)만 저장하고 꼭짓점·면적·오차는 볼 때마다 여기서 만든다 ── */
@@ -4045,7 +4052,7 @@ const xtn=`style="${XB}padding:4px 7px;${XNUM}"`;
 
 /* ── 견적서 엑셀 — 앱 견적서(갑지+내역서)와 동일한 레이아웃 ── */
 function exportEstXlsx(est){
-  downloadExcelHtml(`견적서_${safeName(estName(est)||est.client||'현장')}_${est.date||todayStr()}.xls`,estXlsxHtml(est));
+  downloadExcelHtml(docName('견적서',estName(est)||est.client)+'.xls',estXlsxHtml(est));
 }
 function estXlsxHtml(est){
   const p=proj(),cal=estCalc(est),co=CO(),isCon=est.type==='construction';
@@ -4130,7 +4137,7 @@ function exportOrderXlsx(po){
   h+=`<tr><td colspan="${W}" style="padding:6px 0;color:#555;font-size:9pt">※ 상기와 같이 발주합니다.${sp?'':' &nbsp;※ 단가·금액은 별도 견적서에 따릅니다.'}</td></tr>`;
   h+=`<tr><td colspan="${W}" style="padding:12px 0 0;text-align:right;color:#333">발주처 : <b style="color:#2b402f">${esc(co.name||'')}</b> &nbsp;&nbsp; (인)</td></tr>`;
   h+=`</table>`;
-  downloadExcelHtml(`발주서_${safeName(po)}_${safeName(p.info.name||'현장')}.xls`,h);
+  downloadExcelHtml(docName('발주서 '+po)+'.xls',h);
 }
 
 /* ── 워드(.doc) 저장 — Word가 바로 여는 HTML 문서 ── */
@@ -4349,7 +4356,7 @@ function openNotice(){
   };
   ov.querySelector('#ntWord').onclick=()=>{
     const n=collect();
-    downloadWordDoc(`공사안내문_${safeName(p.info.name||'현장')}_${todayStr()}.doc`,noticeWordHtml(n));
+    downloadWordDoc(docName('공사 안내문',p.info.name)+'.doc',noticeWordHtml(n));
   };
   ov.querySelector('#ntPrev').onclick=async()=>{
     const n=collect(); close();
@@ -4542,7 +4549,7 @@ function vExpenses(c){
   <div class="vhead"><div><div class="t">지출 내역서</div><div class="d">현장 지출과 회사 공통 지출을 종류별로 기록하고 결제 상태를 관리합니다.</div></div><div class="spacer"></div>
     <div class="seg"><button class="${scope==='one'?'on':''}" data-scope="one">이 프로젝트</button><button class="${scope==='all'?'on':''}" data-scope="all">전체 프로젝트</button><button class="${scope==='co'?'on':''}" data-scope="co">회사 지출</button></div>
     <button class="btn no-print" id="bankImportBtn">${svg(IC.share)}은행내역 가져오기${(DB.inbox||[]).length?`<span class="badge">${DB.inbox.length}</span>`:''}</button>
-    <button class="btn no-print" onclick="window.print()">${svg(IC.print)}인쇄</button>${scope==='one'?addBtn('expenses','지출 추가'):scope==='co'?`<button class="btn green no-print" data-addco>${svg(IC.plus)}회사 지출 추가</button>`:''}</div>
+    <button class="btn no-print" id="expPrint">${svg(IC.print)}인쇄</button>${scope==='one'?addBtn('expenses','지출 추가'):scope==='co'?`<button class="btn green no-print" data-addco>${svg(IC.plus)}회사 지출 추가</button>`:''}</div>
   <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
     <div class="kpi tint"><div class="k">${scope==='all'?'전체 현장':scope==='co'?'회사 공통':'이 현장'} 지출 · ${src.length}건</div><div class="v num">${won(sum())}</div></div>
     ${EXP_KINDS.slice(0,4).map(k=>`<div class="kpi"><div class="k">${k}비</div><div class="v num">${won(sum(k))}</div></div>`).join('')}
@@ -4561,6 +4568,7 @@ function vExpenses(c){
   c.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{state.expScope=b.dataset.scope;render();});
   c.querySelectorAll('[data-openproj]').forEach(b=>b.onclick=()=>{seeProj(b.dataset.openproj);state.expScope='one';render();});
   c.querySelector('#bankImportBtn').onclick=openBankImport;
+  c.querySelector('#expPrint').onclick=()=>printAs(docName('지출 내역서',scope==='one'?'':scope==='co'?'회사':'전체 현장'));
   c.querySelectorAll('[data-addco]').forEach(b=>b.onclick=()=>openForm('coexp'));
   c.querySelectorAll('[data-coe]').forEach(b=>b.onclick=()=>openForm('coexp',DB.coExpenses.find(x=>x.id===b.dataset.coe)));
   c.querySelectorAll('[data-cod]').forEach(b=>b.onclick=()=>{if(!confirm('삭제할까요?'))return;DB.coExpenses=DB.coExpenses.filter(x=>x.id!==b.dataset.cod);save();render();});
@@ -5277,7 +5285,7 @@ function exportBundleXlsx(p,b){
   if(sc.adj)h+=`<tr><td ${xtc}></td><td ${xtd}>${esc(estAdjLabel(sum,sc))}</td><td ${xtd}></td><td ${xtd}></td>${adj?`<td ${xtd}></td>`:''}<td ${xtn}>${sc.adj}</td>${anyV?`<td ${xtn}>${(estVat(sum,sc)-vs.reduce((a,v)=>a+v,0))||''}</td>`:''}</tr>`;
   h+=`<tr><td colspan="${W-1}" style="background:#4A7C50;color:#ffffff;font-weight:bold;letter-spacing:3px;padding:6px 9px">합 계 (${estBundleVatLabel(ms)})</td><td style="background:#4A7C50;color:#ffffff;font-weight:bold;padding:6px 7px;${XNUM}">${tot}</td></tr></table>`;
   h+=ms.map(e=>'<br><br>'+estXlsxHtml(e)).join('');
-  downloadExcelHtml(`견적서합본_${safeName(p.info.name||'현장')}_${todayStr()}.xls`,h);
+  downloadExcelHtml(docName('견적서 합본',p.info.name)+'.xls',h);
 }
 /* 합치기 창 — 새 합본(b 없음)과 고치기(b)를 같이 쓴다. openEstCopy 와 같은 창 모양·저장 상태 확인 */
 function openEstBundle(p,b){
@@ -6262,7 +6270,7 @@ function exportCtrWord(ctr){
   const html=[ctrCoverHtml(e),ctrMainHtml(e),ctrSignHtml(e),...ctrTermsPages()]
     .map((pg,i)=>`<div${i?' style="page-break-before:always"':''}>${pg}</div>`).join('')
     .replace(/<svg[\s\S]*?<\/svg>/g,'');
-  downloadWordDoc(`공사계약서_${safeName(proj().info.name||'현장')}_${todayStr()}.doc`,html);
+  downloadWordDoc(docName('공사계약서')+'.doc',html);
 }
 
 /* ===== forms ===== */
