@@ -45,7 +45,7 @@
     <h2>2. 클라우드에 있는 데이터</h2>
     <div id="cloud" class="dim">확인 중…</div>
     <div id="loginBox" hidden>
-      <div class="sub">이 브라우저에 로그인 정보가 없습니다. 앱과 같은 계정으로 로그인하면 클라우드를 확인할 수 있습니다.</div>
+      <div class="sub">앱과 같은 계정으로 로그인하면 클라우드와 이 기기 자료를 확인할 수 있습니다.</div>
       <label>이메일</label><input id="liEmail" type="email" autocomplete="username">
       <label>비밀번호</label><input id="liPw" type="password" autocomplete="current-password">
       <button class="btn" id="btnLogin">로그인</button>
@@ -86,15 +86,14 @@ const unwrap=d=>(Array.isArray(d)&&d[0]&&d[0].data&&typeof d[0].data==='object')
 let localDB=null, cloudRow=null, session=null;
 
 /* Large company records belong in IndexedDB, not the 5MB localStorage cache. */
-let tofsStorePromise;
+/* 연결은 붙들지 않고 쓸 때마다 연다 — 아이폰에서 다른 앱에 다녀오면 붙들던 연결이 끊겨 멀쩡한 사본도 못 읽는다 */
 function tofsStore(){
-  if(!tofsStorePromise)tofsStorePromise=new Promise((resolve,reject)=>{
+  return new Promise((resolve,reject)=>{
     const r=indexedDB.open('tofs-durable-v1',1);
     r.onupgradeneeded=()=>r.result.createObjectStore('records');
     r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
     r.onblocked=()=>reject(new Error('기기 저장소가 다른 창에서 사용 중입니다.'));
   });
-  return tofsStorePromise;
 }
 async function durableGet(key){const db=await tofsStore();return new Promise((resolve,reject)=>{
   const tx=db.transaction('records','readonly'),r=tx.objectStore('records').get(key);
@@ -123,7 +122,7 @@ const isBlank=p=>((p.info&&p.info.name||'').trim()==='새 프로젝트')&&!(p.sc
 function summarize(d){
   if(!d||typeof d!=='object'||!Array.isArray(d.projects))return null;
   const json=JSON.stringify(d);
-  const today=new Date().toISOString().slice(0,10);
+  const n=new Date(),today=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);   /* 이 기기의 오늘 — 세계 표준시로 세면 아침 9시 전에는 그날 적은 것이 빠져 최신 장부가 옛것처럼 보인다 */
   const dates=(json.match(/20\d\d-\d\d-\d\d/g)||[]).filter(x=>x<=today).sort();
   const real=d.projects.filter(p=>!isBlank(p));
   return {
@@ -153,11 +152,12 @@ function summaryHtml(s){
 
 /* --- 1. 이 기기 --- */
 async function readLocal(){
-  let raw=null;try{const sess=JSON.parse(localStorage.getItem(SES_KEY)||'null');
+  localDB=null;$('local').textContent='확인 중…';$('btnExport').disabled=$('btnRestoreLocal').disabled=true;   /* 로그인한 뒤 다시 읽는다 — 앞 계정 자료가 새 계정 클라우드로 가지 않게 */
+  let raw=null,sess=null;try{sess=JSON.parse(localStorage.getItem(SES_KEY)||'null');
   const pending=sess&&await durableGet(KEY+'-pending-'+sess.uid);
   raw=pending?JSON.stringify(JSON.parse(pending).data):(sess&&await durableGet(KEY+'-cache-'+sess.uid))||localStorage.getItem(KEY);
   }catch(e){$('local').textContent='기기 저장소 확인 실패';return;}
-  if(!raw){$('local').innerHTML='<span class="bad">이 브라우저에는 저장된 앱 데이터가 없습니다.</span> <span class="dim">앱을 쓰던 브라우저(프로필)가 맞는지 확인해 주세요.</span>';return;}
+  if(!raw){$('local').innerHTML='<span class="bad">'+(sess?'이 브라우저에는 이 계정으로 저장된 앱 데이터가 없습니다.':'로그인 정보가 없어 이 기기 자료를 찾지 못했습니다 — 2번에서 로그인하면 다시 찾습니다.')+'</span> <span class="dim">앱을 쓰던 브라우저(프로필)가 맞는지 확인해 주세요.</span>';return;}
   try{localDB=JSON.parse(raw);}catch(e){$('local').innerHTML='<span class="bad">저장된 데이터를 읽지 못했습니다 (형식 오류).</span>';return;}
   const s=summarize(localDB);
   $('local').innerHTML=summaryHtml(s);
@@ -171,19 +171,33 @@ async function readLocal(){
 async function readExtras(){
   const box=$('extras');const items=[];
   try{const keys=[...new Set([...Object.keys(localStorage),...await durableKeys()])];for(const k of keys){if(!k||k.indexOf(KEY+'-')!==0)continue;
+    /* 칸 이름 속 숫자(만든 때)를 날짜로 — 접힌 사본은 이름만 보고 골라야 한다. 옛 판이 남긴 20260910-1403 은 그대로 */
+    const at=+(/-(\d{13})-/.exec(k)||[])[1]||0,when=p=>at?new Date(at).toLocaleString('ko-KR'):k.slice((KEY+p).length);
     let label=null;
     if(k===KEY+'-prev')label='직전 사본 — 앱이 클라우드 데이터로 바뀌기 전에 이 기기에 있던 것';
-    else if(k.indexOf(KEY+'-conflict-')===0)label='충돌 변경분 '+k.slice((KEY+'-conflict-').length)+' — 다른 기기가 먼저 저장해 못 올린 것';
-    else if(k.indexOf(KEY+'-cloud-before-restore-')===0)label='복원 직전 클라우드 '+k.slice((KEY+'-cloud-before-restore-').length);
+    else if(k.indexOf(KEY+'-conflict-')===0)label='충돌 변경분 '+when('-conflict-')+' — 다른 기기가 먼저 저장해 못 올린 것';
+    else if(k.indexOf(KEY+'-cloud-before-restore-')===0)label='복원 직전 클라우드 '+when('-cloud-before-restore-');
     if(!label)continue;
-    let d=null;try{d=JSON.parse(await durableGet(k)||localStorage.getItem(k));}catch(e){}
-    const s=summarize(d);if(!s)continue;items.push({k,label,d,s});}}catch(e){}
+    items.push({k,label,at});}}catch(e){}
   if(!items.length){box.innerHTML='';return;}
-  box.innerHTML=items.map((it,i)=>`<div style="margin-top:14px;padding-top:10px;border-top:1px dashed #dfe3dd"><b>${esc(it.label)}</b>${summaryHtml(it.s)}
-    <button class="btn" data-x="${i}" data-act="dl">백업 파일로 저장</button>${it.s.np>0?`<button class="btn red" data-x="${i}" data-act="rs">이 사본으로 클라우드 복원</button>`:''}</div>`).join('');
-  box.querySelectorAll('button[data-x]').forEach(b=>{b.onclick=()=>{const it=items[+b.dataset.x];
-    if(b.dataset.act==='dl'){if(download(it.d,`tofs-백업-${stamp()}.json`))log(it.label+' 을(를) 파일로 내려받았습니다.');}
-    else restore(it.d,it.label);};});
+  items.sort((a,b)=>b.at-a.at);
+  /* 새것 세 벌만 펼쳐 두고 나머지는 누를 때 하나씩 읽는다 — 수십 벌을 한꺼번에 펼치면 휴대폰이 꺼질 수 있다.
+     한 벌만 펼치지 않는 까닭: 「서버 내용으로 바꾸기」는 두 벌을 남기고, 방금 고친 내용은 맨 위가 아니라 둘째에 있을 수 있다 */
+  box.innerHTML=(items.length>1?`<div class="sub" style="margin:14px 0 0">이 기기에 남은 사본 ${items.length}벌(새로 만든 것부터). 세 벌까지 펼쳐 두고, 나머지는 이름을 누르면 펼쳐집니다. 방금 고친 내용이 둘째 사본에 있을 때도 있으니 표의 숫자를 견줘 보고 고르세요.</div>`:'')
+    +items.map(it=>`<details style="margin-top:14px;padding-top:10px;border-top:1px dashed #dfe3dd"><summary><b>${esc(it.label)}</b></summary><div></div></details>`).join('');
+  box.querySelectorAll('details').forEach((el,i)=>{const it=items[i],b=el.querySelector('div');
+    el.ontoggle=async()=>{b.textContent=el.open?'읽는 중…':'';if(!el.open)return;
+      let raw,d=null,s=null;
+      try{raw=await durableGet(it.k)||localStorage.getItem(it.k);}
+      catch(e){b.innerHTML='<span class="bad">지금은 읽지 못했습니다(사본이 깨졌다는 뜻은 아닙니다). 접었다가 다시 펼쳐 주세요.</span>';return;}
+      try{d=JSON.parse(raw);s=summarize(d);}catch(e){}
+      if(!el.open)return;
+      if(!s){b.innerHTML='<span class="bad">비었거나 깨진 사본입니다. 다른 사본을 펼쳐 보세요.</span>';return;}
+      b.innerHTML=summaryHtml(s)+`<button class="btn" data-act="dl">백업 파일로 저장</button>${s.np>0?'<button class="btn red" data-act="rs">이 사본으로 클라우드 복원</button>':''}`;
+      b.querySelectorAll('button').forEach(x=>{x.onclick=()=>{
+        if(x.dataset.act==='dl'){if(download(d,`tofs-백업-${stamp()}.json`))log(it.label+' 을(를) 파일로 내려받았습니다.');}
+        else restore(d,it.label);};});};
+    el.open=i<3;});
 }
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;}
 function download(obj,name){
@@ -195,7 +209,6 @@ function download(obj,name){
 $('btnExport').onclick=()=>{if(download(localDB,`tofs-백업-${stamp()}.json`))log('이 기기 데이터를 백업 파일로 내려받았습니다.');else log('파일 저장 실패');};
 
 /* --- 2. 클라우드 --- */
-function loadSession(){try{session=JSON.parse(localStorage.getItem(SES_KEY)||'null');}catch(e){session=null;}return session;}
 function storeSession(j){
   session={access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(((j.expires_in||3600)-90)*1000),
     uid:(j.user&&j.user.id)||(session&&session.uid),email:(j.user&&j.user.email)||(session&&session.email)};
@@ -203,23 +216,30 @@ function storeSession(j){
 }
 async function sbAuth(path,body){
   const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j;
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw j;return j;
 }
+/* 다시 로그인해야 하면 false, 확인을 못 했으면(끊김 · 서버 오류) 저장해 둔 로그인을 그대로 두고 까닭을 던진다 */
 async function ensureSession(){
-  if(!session)loadSession();
+  /* 그사이 앱이 바꿔 둔 새 표가 있으면 그것을 쓴다 — 낡은 표를 내면 서버가 앱의 로그인까지 끊는다 */
+  try{const s=JSON.parse(localStorage.getItem(SES_KEY));if(s&&s.refresh_token&&(!session||s.uid===session.uid&&s.exp>session.exp))session=s;}catch(e){}
   if(!session)return false;
   if(Date.now()>session.exp){
     try{storeSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}));}
-    catch(e){session=null;try{localStorage.removeItem(SES_KEY);}catch(x){}return false;}
+    catch(e){
+      /* 앱과 같은 규칙 — 서버가 끝났다고 답할 때만 지운다. 계정 번호는 남긴다: 이 기기 자료를 찾는 열쇠다(readLocal) */
+      if(e&&(e.error==='invalid_grant'||/^(refresh_token|session)_/.test(e.error_code))){try{localStorage.setItem(SES_KEY,JSON.stringify({uid:session.uid}));}catch(x){}session=null;return false;}
+      throw new Error('로그인 확인 실패('+(e&&(e.msg||e.message)||'서버 오류')+') · 인터넷을 확인하고 잠시 뒤 다시 해 주세요');}
   }
   return true;
 }
 const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'});
 async function loadCloud(){
   $('cloud').innerHTML='<span class="dim">확인 중…</span>';
-  if(!(await ensureSession())){$('cloud').innerHTML='<span class="dim">로그인이 필요합니다.</span>';$('loginBox').hidden=false;
+  let ok=false,why='로그인이 필요합니다.';try{ok=await ensureSession();}catch(e){why=e.message;}
+  $('loginBox').hidden=ok;   /* 확인을 못 한 것뿐이어도 로그인 칸은 보인다 — 다시 로그인하는 길은 늘 열어 둔다 */
+  if(!ok){$('cloud').innerHTML='<span class="bad">'+esc(why)+'</span>';
     try{$('liEmail').value=localStorage.getItem(KEY+'-email')||'';}catch(e){}loadHistory();return;}
-  $('loginBox').hidden=true;
+  let led;loadHistory(new Promise(r=>led=r));   /* 이전 버전 목록은 몇 KB 라 장부(수 MB)보다 먼저 — 장부가 늦거나 안 와도 목록은 뜬다 */
   try{
     const r=await fetch(SB_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+session.uid,{headers:sbH()});
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -231,20 +251,22 @@ async function loadCloud(){
     }
     $('btnRestoreFile').disabled=false;
   }catch(e){$('cloud').innerHTML='<span class="bad">클라우드를 읽지 못했습니다: '+esc(e.message||e)+'</span>';}
-  loadHistory();
+  led();const h=$('hist');h.style.pointerEvents='none';setTimeout(()=>{h.style.pointerEvents='';},500);   /* 위 칸이 길어져 목록이 밀렸다 — 겨누던 손가락이 딴 판을 누르지 않게 */
 }
 
 /* --- 4. 이전 버전 (tofs_state_history_v2_meta 뷰 — SQL 설정 뒤에 생긴다) --- */
-async function loadHistory(){
+async function loadHistory(led){
   const box=$('hist');
-  if(!session){box.innerHTML='<span class="dim">로그인 뒤에 보입니다.</span>';return;}
+  if(!session||Date.now()>session.exp){box.innerHTML='<span class="dim">로그인이 확인되면 보입니다.</span>';return;}
+  const url=SB_URL+'/rest/v1/tofs_state_history_v2_meta?user_id=eq.'+session.uid+'&order=id.desc&select=id,';
   try{
-    const r=await fetch(SB_URL+'/rest/v1/tofs_state_history_v2_meta?select=id,saved_at,updated_at,project_count,project_names,bytes&user_id=eq.'+session.uid+'&order=id.desc&limit=60',{headers:sbH()});
+    /* 목록부터 바로 띄운다 — 현장 이름은 서버가 사본을 통째로 풀어야 나온다(한 벌 0.3초). 한꺼번에 물으면 서버의 8초 제한에 걸려 목록이 통째로 안 뜬다 */
+    const r=await fetch(url+'saved_at,bytes&limit=60',{headers:sbH()});
     if(r.status===404||r.status===401||r.status===403){box.innerHTML='<span class="dim">이전 버전 보관이 아직 설정되지 않았습니다.</span>';return;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();
     if(!rows.length){box.innerHTML='<span class="dim">보관된 이전 버전이 아직 없습니다.</span>';return;}
-    box.innerHTML='<table><tr><th>보관 시각</th><th>현장</th><th>현장 이름</th><th>용량</th><th></th></tr>'+rows.map(h=>`<tr><td>${esc(new Date(h.saved_at).toLocaleString('ko-KR'))}</td><td>${h.project_count}</td><td>${esc(h.project_names||'')}</td><td>${Math.round((h.bytes||0)/1024)} KB</td><td><button class="btn" data-hid="${h.id}" style="margin:0;padding:6px 10px;font-size:12px">이 버전으로 복원</button></td></tr>`).join('')+'</table>';
+    box.innerHTML='<table><tr><th>보관 시각</th><th>현장</th><th>현장 이름</th><th>용량</th><th></th></tr>'+rows.map(h=>`<tr data-h="${h.id}"><td>${esc(new Date(h.saved_at).toLocaleString('ko-KR'))}</td><td></td><td class="dim">읽는 중…</td><td>${Math.round((h.bytes||0)/1024)} KB</td><td><button class="btn" data-hid="${h.id}" style="margin:0;padding:6px 10px;font-size:12px">이 버전으로 복원</button></td></tr>`).join('')+'</table>';
     box.querySelectorAll('button[data-hid]').forEach(b=>{b.onclick=async()=>{
       b.disabled=true;
       try{
@@ -255,6 +277,16 @@ async function loadHistory(){
       }catch(e){alert('이전 버전을 읽지 못했습니다: '+(e.message||e));}
       finally{b.disabled=false;}
     };});
+    await led;   /* 현장 이름은 서버에 무거운 물음이라 장부를 다 받은 뒤에 */
+    const table=box.firstChild;let bad=0;
+    for(let i=0;i<rows.length&&table.isConnected;i+=5){   /* 목록을 다시 그리면 멈춘다 */
+      const ids=rows.slice(i,i+5).map(h=>h.id);let got=[];
+      if(bad<2)try{const r3=await fetch(url+'project_count,project_names&id=in.('+ids+')',{headers:sbH()});if(r3.ok)got=await r3.json();}catch(e){}
+      bad=got.length?0:bad+1;   /* 두 묶음을 잇달아 못 읽으면 그만 묻는다 */
+      ids.forEach(id=>{const h=got.find(x=>x.id===id),c=table.querySelector(`[data-h="${id}"]`).cells;
+        c[1].textContent=h?h.project_count:'?';c[2].textContent=h?h.project_names||'':'현장 이름을 못 읽음 — 「다시 확인」을 눌러 보세요';c[2].className=h?'':'dim';});
+      table.style.pointerEvents='none';clearTimeout(table.hold);table.hold=setTimeout(()=>{table.style.pointerEvents='';},500);   /* 이름이 들어와 줄이 움직였다 — 겨누던 손가락이 딴 판을 누르지 않게 */
+    }
   }catch(e){box.innerHTML='<span class="bad">이전 버전 목록을 읽지 못했습니다: '+esc(e.message||e)+'</span>';}
 }
 $('btnCloud').onclick=loadCloud;
@@ -262,7 +294,7 @@ $('btnLogin').onclick=async()=>{
   const b=$('btnLogin');b.disabled=true;b.textContent='확인 중…';
   try{storeSession(await sbAuth('token?grant_type=password',{email:$('liEmail').value.trim(),password:$('liPw').value}));
     try{localStorage.setItem(KEY+'-email',$('liEmail').value.trim());}catch(e){}
-    await loadCloud();}
+    readLocal();await loadCloud();}
   catch(e){alert('로그인 실패: '+((e&&(e.msg||e.error_description||e.error))||'인터넷 연결을 확인해 주세요'));}
   finally{b.disabled=false;b.textContent='로그인';}
 };
@@ -271,9 +303,9 @@ $('btnLogin').onclick=async()=>{
 async function restore(data,label,opt){
   const summary=summarize(data);
   if(!summary){notice('백업 형식을 확인할 수 없어 중단했습니다.');return;}
-  if(!(await ensureSession()))return;
-  const restoreUid=session.uid;
   try{
+    if(!(await ensureSession())){loadCloud();throw new Error('로그인이 필요합니다 — 2번에서 로그인한 뒤 다시 눌러 주세요');}
+    const restoreUid=session.uid;
     const guard=await fetch(SB_URL+'/rest/v1/rpc/tofs_safety_status',{headers:sbH()});
     if(!guard.ok)throw new Error('서버 보호 설정이 필요합니다');
     const protection=await guard.json();if(protection.protocol!=='safe-1'||protection.enabled!==true)throw new Error('서버 보호가 활성화되지 않았습니다');
@@ -282,7 +314,7 @@ async function restore(data,label,opt){
     if(!before.ok)throw new Error('서버 원본을 확인할 수 없습니다.');
     const rows=await before.json(),original=rows[0];
     if(!original||!original.updated_at)throw new Error('서버 기준 자료가 없어 자동 복원을 중단합니다.');
-    if(!confirm('복원 후보: '+label+'\n현장 '+summary.np+'개\n현재 서버 자료를 별도 보관한 뒤 교체합니다. 계속할까요?'))return;
+    if(!confirm('복원 후보: '+label+'\n현장 '+summary.np+'개: '+summary.rows.map(r=>r.name).join(' · ')+'\n현재 서버 자료를 별도 보관한 뒤 교체합니다. 계속할까요?'))return;
     const key=KEY+'-cloud-before-restore-'+Date.now()+'-'+crypto.randomUUID();
     const raw=JSON.stringify(original.data);
     await durableWrite(key,raw);
@@ -290,14 +322,14 @@ async function restore(data,label,opt){
     download(original.data,'tofs-복원전-'+stamp()+'.json');
     if(session.uid!==restoreUid)throw new Error('로그인 계정이 변경됐습니다.');
     const r=await fetch(SB_URL+'/rest/v1/app_state?user_id=eq.'+restoreUid+'&updated_at=eq.'+encodeURIComponent(original.updated_at)+'&select=updated_at',{
-      method:'PATCH',headers:Object.assign(sbH(),{Prefer:'return=representation','X-TOFS-Client':'safe-1','X-TOFS-Base-Version':original.updated_at}),
+      method:'PATCH',headers:Object.assign(sbH(),{Prefer:'return=representation','X-TOFS-Client':'safe-1','X-TOFS-Restore':'1','X-TOFS-Base-Version':original.updated_at}),
       body:JSON.stringify({data:data})});
     if(!r.ok)throw new Error('서버 저장 거부 (HTTP '+r.status+')');
     const saved=await r.json();
     if(saved.length!==1||!saved[0].updated_at)throw new Error('다른 기기 자료가 바뀌었습니다. 덮어쓰지 않았습니다.');
     /* Do not erase a pending outbox from another tab. The app will show a conflict. */
     notice('서버 복원 확인 완료 · 기존 자료는 복원 전 사본과 서버 이력에 보관했습니다.');
-    await loadCloud();await loadHistory();
+    await loadCloud();
   }catch(e){notice('복원 완료로 확인되지 않았습니다: '+e.message);}
 }
 

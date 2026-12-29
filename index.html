@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#232B3C">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all';this.onload=null"><!-- 글꼴 서버가 느리거나 멈춰도 첫 화면을 막지 않는다. onload=null: 사파리는 media 를 바꾸면 다시 불러 onload 가 또 온다 -->
 <title>TOFS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -83,6 +83,11 @@
   .psel::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none;}
 
   .wrap{max-width:1240px;margin:0 auto;padding:20px 22px 70px;}
+  /* 서버 확인 중(peek) — 지난번 자료라 아직 고칠 수 없는 화면. 띠는 0.6초 뒤에야 보인다(빠른 망에서 번쩍이지 않게) */
+  .wrap[inert],.appbar [inert]{opacity:.55;}
+  .appbar[data-note]::after{content:attr(data-note);position:absolute;left:0;right:0;top:100%;padding:7px 14px;font-size:12px;font-weight:600;color:#fff;background:var(--primary);animation:note 0s .6s backwards;}
+  @keyframes note{from{opacity:0;}}
+  .appbar[data-note]:has(+.roband){margin-bottom:32px;}   /* 둘째 창 — 띠가 보기 전용 안내의 새로고침 단추를 가리지 않게 */
 
   /* buttons */
   .btn{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:8px 14px;border-radius:var(--r-sm);
@@ -111,7 +116,7 @@
   .pinfo .row{display:grid;grid-template-columns:88px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center;}
   .pinfo .row:nth-last-child(-n+1){border-bottom:none;}
   .pinfo .k{font-size:12.5px;color:var(--muted);} .pinfo .v{font-size:13.5px;font-weight:500;}
-  .pinfo .v.empty{color:var(--faint);font-weight:400;}
+  .pinfo .v.empty{color:var(--faint);font-weight:400;padding:0;text-align:left;}   /* 아래 .empty(큰 빈 상자)의 여백을 물려받아 빈 칸 하나가 120px 이던 것 */
   .memoinput{width:100%;font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px;}
   .phead-actions{display:flex;gap:10px;margin-top:16px;}
   .phead-actions .btn{flex:1;justify-content:center;}
@@ -193,7 +198,7 @@
   .chip .cnm{overflow:hidden;text-overflow:ellipsis;flex:1;}
   .chip .cdel{flex:none;border:0;background:none;padding:3px 5px;margin:-3px -4px -3px 0;font:inherit;font-size:13px;line-height:1;color:inherit;opacity:.45;cursor:pointer;}
   .chip .cdel:hover{opacity:1;}
-  .chip[data-sid]{touch-action:none;}
+  @media(pointer:coarse){.chip[data-sid]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}}
   .chip.dragging{opacity:.45;transform:scale(.96);}
   .cell.dropto{box-shadow:inset 0 0 0 2px var(--good);background:color-mix(in srgb,var(--good) 9%,transparent);}
   body.cal-dragging{cursor:grabbing;user-select:none;}
@@ -354,6 +359,8 @@
   .sync.stop{color:var(--bad);background:var(--bad-soft);border-color:var(--bad);cursor:pointer;} .sync.stop::before{background:var(--bad);}
   /* 보기 전용 창 띠 — 앱바 바로 아래(내용을 가리지 않게 내용 위에 자리를 차지한다) */
   .roband{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 12px;background:var(--warn);color:#fff;font-size:12.5px;font-weight:700;}
+  /* 알림은 밑의 단추를 막지 않고, 겹치면 새 것만 보인다 — 여러 개를 이어 넣을 때 */
+  .toast{pointer-events:none;} .toast:has(button){width:max-content;max-width:calc(100vw - 24px);word-break:keep-all;} .toast button{pointer-events:auto;margin:-4px -8px -4px 12px;padding:6px 12px;border:0;border-radius:100px;background:#fff;color:#171C26;font:inherit;cursor:pointer;} .toast:has(~.toast),.overlay~.toast:has(button),.toast:has(button):has(~.overlay){visibility:hidden;}
   @keyframes syncpulse{50%{opacity:.35;}}
   /* 터치 기기(폰·패드): hover가 없으므로 수정/삭제 버튼 항상 표시 */
   @media (hover:none){
@@ -436,9 +443,10 @@
   /* 휴대폰 화면 */
   @media (max-width:600px){
     body{overflow-x:clip;}
-    .appbar{padding:9px 10px;gap:7px;}
+    /* 휴대폰: 현장 고르기를 첫 줄에 넓게, 단추들은 둘째 줄에 — 한 줄이면 화면보다 넓어 로그아웃 · 어둡게 단추가 밖으로 나간다 */
+    .appbar{padding:9px 10px;gap:7px;flex-wrap:wrap;} .appbar .logo,.appbar .spacer{display:none;} .psel{flex:1 1 calc(100% - 46px);min-width:0;}
     .logo{font-size:13px;gap:7px;} .logo .sub{display:none;} .logo .m{width:26px;height:26px;font-size:11px;flex:none;} .logo>div{display:none;}
-    .psel select{max-width:132px;font-size:12px;padding:7px 26px 7px 10px;}
+    .psel select{width:100%;max-width:none;font-size:12px;padding:7px 26px 7px 10px;}
     .npx{display:none;} .sync .tx{display:none;} .sync{padding:5px 7px;} .verchip{padding:4px 6px;font-size:9.5px;}
     /* 휴대폰은 칩 글씨를 숨기므로, 멈춤일 때만 앱바 아래 한 줄로 글씨까지 보인다 */
     .sync.stop{position:absolute;left:0;right:0;top:100%;border-radius:0;justify-content:center;padding:7px 10px;} .sync.stop .tx{display:inline;}
@@ -494,7 +502,7 @@
   .psheet .pchip{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
   .psheet .stitle{font-weight:700;font-size:13px;margin:16px 0 4px;}
   .psheet table{width:100%;border-collapse:collapse;font-size:11px;}
-  .psheet th,.psheet td{border:1px solid #bbb;padding:5px 7px;text-align:left;}
+  .psheet th,.psheet td{border:1px solid #bbb;padding:5px 7px;text-align:left;} .psheet td{font-size:inherit;}   /* 휴대폰 화면 표의 글씨(tbody td 12.5px)가 새어 들면 컴퓨터에서 만든 서류와 글씨 · 장수가 달라진다 */
   .psheet th{background:#f0f0f2;} .psheet td.c,.psheet th.c{text-align:center;} .psheet td.n,.psheet th.n{text-align:right;}
   .psheet .foot{margin-top:16px;font-size:12px;color:#555;}
   /* ── 공사 일정표(간트) — 견적서와 같은 에디토리얼(.ed) 언어. 크림 종이·헤어라인·모노 숫자.
@@ -902,7 +910,7 @@ function docLogo(pos,baseW,mt){
 const KEY='tofs-hyunjang-v3';
 const DEFAULT_TRADES=['목공','철거','설비','타일','페인트','도배','필름','가구','전기','창호','금속','청소','통신'];
 /* schedView=null 이면 공정이 없는 현장은 달력으로 연다 — 날짜를 눌러 바로 추가하라고 */
-let DB, state={tab:'home', calMonth:'2026-07', schedView:null, siteSub:'sum', photoFilter:'전체', expScope:'one', estOpen:null, ctrOpen:null};
+let DB, state={tab:'home', calMonth:null, schedView:null, siteSub:'sum', photoFilter:'전체', expScope:'one', estOpen:null, ctrOpen:null};
 const load=()=>{try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return null;};
 const uid=()=>'id'+Math.random().toString(36).slice(2,9);
 
@@ -1007,6 +1015,7 @@ async function adoptCloud(row,hold){
   DB=row.data;lastSyncedAt=row.updated_at;cloudState='loaded';cacheFault=false;
   if(readOnly)stopKey=null;   /* 보기 전용 창: 받기 전에 고친 사본 칸은 그대로 두고 다음 편집은 새 칸에 — 같은 칸에 서버본+새 편집을 쓰면 앞 편집이 사라진다 */
   if(keep&&DB.projects.some(p=>p.id===keep))DB.active=keep;
+  else state.calMonth=state.laborMonth=null;   /* 보던 현장이 지워져 다른 현장이 열린다 — 앞 현장의 달은 잇지 않는다 */
 }
 function save(){
   if(!session){localFailure();return Promise.resolve(false);}
@@ -1062,7 +1071,7 @@ async function settle(row){
   if(!row||!validData(row.data)||!row.updated_at)return null;
   const S=Array.isArray(row.data._saves)?row.data._saves:[],L=S[S.length-1],c=canon(row.data),ext=await cachePair(JSON.stringify(row.data),row.updated_at);
   return inChain(async()=>{
-    const cur=await readPending(),gen=editGeneration;
+    const gen=editGeneration,cur=await readPending();   /* gen 을 먼저 — 읽는 사이 고친 것은 cur 에 없다 */
     if(!cur||cur.id!==pendingId)throw {conflict:true,tab:true};
     let how=null,s=null;
     if(S.includes(cur.id))how=c===canon(withId(cur).data)?'same':'adopt';
@@ -1080,31 +1089,33 @@ async function settle(row){
     return how;
   });
 }
+let syncFails=0;   /* 서버가 올리기를 잇따라 거절한 횟수(용량 초과 등) — 그때만 장부를 통째로 다시 보내는 사이를 6초 · 12초 · … 최대 1분으로 벌린다. 연결이 끊긴 실패는 풀리면 바로 올라가야 하므로 6초 그대로 */
+let syncWait=false,syncSlept=false;   /* 못 올려 다시 할 때를 기다리는 중 · 올리는 사이 화면이 꺼진 적이 있음(자는 동안 끊긴 것은 깨어난 뒤에야 전해지기도 한다) */
 async function doSync(){
   await localWrites;
   if(!session||readOnly||syncBusy||!syncDirty||syncBlocked||cacheFault)return;
   const uid=session.uid;let wait=6000;
-  syncBusy=true;
+  syncBusy=true;syncWait=false;syncSlept=document.visibilityState!=='visible';
   try{
     const p0=await readPending();if(!p0||p0.id!==pendingId)throw {conflict:true,tab:true};
     const p=withId(p0);DB._saves=p.data._saves;   /* 다음 저장도 이 id 목록을 이어 간다 */
     let how='sent',ver=null,row=null;
     try{ver=await sbUpsert(false,p);}
-    catch(e){if(!e?.conflict)throw e;
+    catch(e){cloudState='unknown';if(!e?.conflict)throw e;   /* 실패한 뒤에는 장부를 또 올리지 않고 판 번호부터 묻는다 — 서버에는 들어갔는데 답만 잃었거나, 아래 확인용 받기가 끊겼을 수 있다 */
       /* 0행 — 진짜 다른 기기 저장인지, 응답만 잃은 내 저장인지 서버 자료로 확인. 확인용 받기가 실패하면 아래에서 '서버 저장 미확인'으로 다시 시도(창 없음) */
-      row=e.row||await sbLoad();how=await settle(row);
+      row=await sbLoad();how=await settle(row);
       if(!how)throw {conflict:true,base:p.base};}
     if(!session||session.uid!==uid)return;
     if(how==='sent')await ack(p,ver);
     /* 정리하는 그 사이에 고친 게 있으면 받지 않는다 — 그 편집은 옛 기준 위라 진짜 충돌처럼 멈추고 양쪽 보관(받으면 화면에서 조용히 사라졌다) */
     if(how==='adopt'&&syncDirty)throw {conflict:true,base:p.base};
     /* 다른 기기 저장까지 들어간 서버본을 쓴다 — 입력 창이 열려 있으면 화면 복귀 받기처럼 닫힌 뒤에 */
-    if(how==='adopt'){try{await adoptCloud(row,holdPull);render();}catch(e){if(!cacheFault)setTimeout(pullLatest,0);}}
-    wait=1200;
+    if(how==='adopt'){try{await adoptCloud(row,holdPull);renderPulled();}catch(e){if(!cacheFault)setTimeout(pullLatest,0);}}
+    wait=1200;syncFails=0;
     if(!cacheFault)setSync(syncDirty?'busy':'ok',syncDirty?'이 기기에 보관 · 추가 변경 전송 대기':'서버 저장 확인 · '+new Date().toLocaleTimeString('ko-KR'));
   }catch(e){
     if(e&&e.conflict){try{await archiveStop(DB);}catch(x){localFailure();}stopSync(e.tab?'tab':e.base?'server':'offline');}
-    else setSync('bad',cacheFault?'기기 저장 실패 · 백업 필요':'서버 저장 미확인 · 이 기기 자료 보관 중');
+    else{syncWait=true;if(/^save/.test(e&&e.message))wait=Math.min(60000,6000*2**syncFails++);else if(syncSlept&&document.visibilityState==='visible')wait=0;setSync('bad',cacheFault?'기기 저장 실패 · 백업 필요':'서버 저장 미확인 · 이 기기 자료 보관 중');}
   }finally{syncBusy=false;if(syncDirty&&!syncBlocked&&!cacheFault){clearTimeout(syncT);syncT=setTimeout(doSync,wait);}}
 }
 /* 저장 멈춤 — 원인을 적고 빨간 칩으로 고정한다. 창은 처음 한 번만(닫은 뒤엔 칩을 누르거나 앱을 다시 켤 때).
@@ -1159,6 +1170,9 @@ function conflictDialog(){
   };
 }
 /* 보기 전용 창에서 고친 게 있으면 닫을 때도 묻는다(그 내용은 서버에 없다) */
+/* 칸을 떠나야 저장되는 칸(견적 비고 · 요율 · 계약서 칸)에 적던 중 새로 고치거나 닫으면 묻지도 않고 글이 사라졌다 — 먼저 칸에서 커서를 빼면 저장되고, 바로 아래에서 묻는다. 「추가」「저장」을 눌러야 들어가는 창(일지 · 지출 …)과 할 일 칸은 적던 글이 있으면 여기서 묻는다 */
+window.addEventListener('beforeunload',e=>{const a=document.activeElement;a?.blur();setTimeout(()=>{if(document.activeElement===document.body)a?.focus({preventScroll:true});});   /* 「취소」하면 치던 칸으로 */
+  if(session&&(document.getElementById('todoInput')?.value||[...document.querySelectorAll('.overlay')].some(o=>o._typed?.()))){e.preventDefault();e.returnValue='';}});   /* 로그아웃 중이면 묻지 않는다 — 「취소」하면 로그인만 지워진 화면이 남아, 그 뒤에 적는 것이 아무 데도 안 들어간다 */
 window.addEventListener('beforeunload',e=>{if(syncDirty||syncBusy||cacheFault||syncBlocked||roEdit){e.preventDefault();e.returnValue='';}});
 window.addEventListener('storage',async e=>{
   if(!session||e.key!==pendingKey())return;
@@ -1166,61 +1180,84 @@ window.addEventListener('storage',async e=>{
   if(syncDirty||syncBusy){try{await archiveStop(DB);}catch(x){localFailure();return;}stopSync('tab');}
 });
 /* 같은 브라우저(같은 컴퓨터)에 앱 창이 둘 이상이면 하나만 '쓰는 창' — 보관함을 함께 쓰다 엇갈리고 글자마다 사본이 쌓이던 원인.
-   새로고침 때는 앞 화면이 잠금을 놓을 때까지 잠깐(2초) 기다린다. locks가 없는 브라우저는 지금처럼 */
+   새로고침 때는 앞 화면이 잠금을 놓을 때까지 잠깐(2초까지) 기다린다. locks가 없는 브라우저는 지금처럼 */
 function writerLock(){
   if(!navigator.locks)return Promise.resolve(true);
   /* 2초가 지나 보기 전용으로 정한 뒤 늦게 받은 잠금은 바로 놓는다 — 보기 전용 창이 잠금을 쥐면 쓰는 창이 하나도 없게 된다 */
-  return new Promise(res=>{const ac=new AbortController();let late=false;
-    const t=setTimeout(()=>{late=true;ac.abort();res(false);},2000);
-    navigator.locks.request(KEY+'-writer',{signal:ac.signal},()=>{if(late)return;clearTimeout(t);res(true);return new Promise(()=>{});}).catch(()=>res(false));});
+  return new Promise(res=>{const ac=new AbortController();let late=false,bc={postMessage(){},close(){}};
+    try{bc=new BroadcastChannel(KEY+'-writer');}catch(e){}   /* 창끼리 말하기가 막힌 브라우저는 전처럼 2초를 다 기다린다 */
+    const no=()=>{late=true;bc.close();ac.abort();res(false);};let t=setTimeout(no,2000);
+    /* 쓰는 창이 「여기 있다」고 답하면 0.3초만 더 본다. 바로 정하지 않는 까닭 — 막 닫히는 창도 답할 수 있고, 그러면 혼자 남은 창이 보기 전용이 된다 */
+    bc.onmessage=e=>{if(e.data==='here'){clearTimeout(t);t=setTimeout(no,300);}};
+    navigator.locks.request(KEY+'-writer',{signal:ac.signal},()=>{if(late)return;clearTimeout(t);
+      bc.onmessage=e=>{if(e.data==='who')bc.postMessage('here');};bc.postMessage('here');
+      res(true);return new Promise(()=>{});}).catch(()=>res(false));
+    bc.postMessage('who');});
 }
 
 
-async function sbAuth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j;}
+/* 신호는 잡히는데 답이 없는 망 — 5초 안에 답이 시작되지 않거나, 받는 중에 10초 동안 아무것도 안 오면 끊는다(느려도 오고 있으면 기다린다).
+   한 번 끊은 주소는 이 화면이 떠 있는 동안 세 배로 기다린다 — 느리지만 살아 있는 망에서 매번 같은 데서 끊어 영영 못 받고 못 올리지 않게 */
+const late={};let upMs=0;   /* upMs: 지난번 올리는 데 걸린 시간 */
+/* 휴대폰이 잠겼다 깨어 늦게 울린 타이머면 한 번만 더 기다린다 — 자는 동안 다 와 있는 답을 버리지 않게 */
+const quiet=(ms,fn)=>{const s=Date.now(),q={t:setTimeout(()=>{if(Date.now()-s>ms+2000)q.t=setTimeout(fn,ms);else fn();},ms)};return q;};
+async function fetchT(url,o,ms=5000){const k=late[url]||1,ac=new AbortController(),stop=()=>{late[url]=3;ac.abort(new Error('서버 답이 멈췄습니다 · 잠시 뒤 다시 해 주세요'));},q=quiet(ms*k,stop);
+  try{const r=await fetch(url,Object.assign({signal:ac.signal},o));r.quiet=()=>quiet(10000*k,stop);return r;}finally{clearTimeout(q.t);}}
+/* 서버 답은 모두 이것으로 읽는다(r.json() 은 머리만 오고 멈추면 끝없이 기다린다) — 조각이 올 때마다 다시 센다 */
+async function bodyJson(r){const rd=r.body.getReader(),a=[];for(;;){const q=r.quiet(),x=await rd.read().finally(()=>clearTimeout(q.t));if(x.done)return new Response(new Blob(a)).json();a.push(x.value);}}
+async function sbAuth(path,body){const r=await fetchT(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await bodyJson(r).catch(()=>({}));if(!r.ok||!j.access_token)throw j;return j;}
 function setSession(j){session={access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(((j.expires_in||3600)-90)*1000),uid:(j.user&&j.user.id)||(session&&session.uid),email:(j.user&&j.user.email)||(session&&session.email)};
   try{localStorage.setItem(SES_KEY,JSON.stringify(session));}catch(e){}
   clearTimeout(refT);refT=setTimeout(refreshSession,Math.max(30000,session.exp-Date.now()));}
-async function refreshSession(){if(!session)return;
-  try{setSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}));}
-  catch(e){if(e&&(e.error==='invalid_grant'||e.error_code==='refresh_token_not_found'||e.error_code==='session_not_found')){doLogout(true);}
+async function refreshSession(){
+  if(syncReady)await new Promise(r=>setTimeout(r,100));   /* 잠들었다 깬 창은 그사이 다른 창이 적은 표를 몇 ms 뒤에야 본다 — 깨자마자 읽으면 낡은 표다(켜는 중에는 방금 읽은 것이라 안 기다린다) */
+  if(!session||document.getElementById('loginOv'))return;
+  /* 같은 컴퓨터의 다른 창 · 복구 도구가 먼저 바꿔 둔 표가 있으면 그것을 쓴다 — 낡은 표를 내면 서버가 모든 창의 로그인을 끊는다.
+     더 새것(exp)일 때만 — 저장 공간이 차서 못 적은 기기에는 더 낡은 표가 남아 있다 */
+  try{const s=JSON.parse(localStorage.getItem(SES_KEY));if(s&&s.uid===session.uid&&s.refresh_token!==session.refresh_token&&s.exp>session.exp){session=s;if(Date.now()<s.exp){clearTimeout(refT);refT=setTimeout(refreshSession,Math.max(30000,s.exp-Date.now()));return;}}}catch(e){}
+  const t=session.refresh_token;
+  try{setSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:t}));}
+  catch(e){if(!session||session.refresh_token!==t||document.getElementById('loginOv'))return;   /* 겹쳐 물은 것의 늦은 답 — 이미 다시 로그인했거나 로그인 창이 떠 있다 */
+    /* 서버가 이 로그인은 끝났다고 답함(없음 · 이미 씀 · 기한 지남) → 다시 로그인. 그 밖(끊김 · 서버 오류)은 다시 시도 */
+    if(e&&(e.error==='invalid_grant'||/^(refresh_token|session)_/.test(e.error_code))){doLogout(true);}
     else{clearTimeout(refT);refT=setTimeout(refreshSession,15000);}}}
-async function fresh(){if(session&&Date.now()>session.exp)await refreshSession();if(!session)throw new Error('no session');}
+async function fresh(){if(session&&Date.now()>session.exp)await refreshSession();if(!session||Date.now()>session.exp||document.getElementById('loginOv'))throw new Error('no session');}
 const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'});
-async function sbLoad(){await fresh();const r=await fetch(SB_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+session.uid,{headers:sbH()});if(!r.ok)throw new Error('load '+r.status);return(await r.json())[0]||null;}
+/* have: 이 기기에 있는 판 — 서버도 그 판 그대로면 장부(사진까지 2~3MB) 대신 빈 답이 와서 null 을 준다. 서버에 줄이 없어도 똑같이 null 이라 켤 때(enterApp)는 쓰지 않는다 */
+async function sbLoad(have){await fresh();const r=await fetchT(SB_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+session.uid+(have?'&updated_at=neq.'+encodeURIComponent(have):''),{headers:sbH()});if(!r.ok)throw new Error('load '+r.status);return(await bodyJson(r))[0]||null;}
 /* 클라우드 저장. force 가 아니면 "내가 마지막으로 받은 버전(lastSyncedAt) 그대로일 때만" 덮어쓴다.
-   그 사이 다른 기기가 저장했으면 {conflict:true,row} 를 던진다 — 조용히 덮어쓰는 일은 없다.
+   그 사이 다른 기기가 저장했으면 {conflict:true} 를 던진다 — 조용히 덮어쓰는 일은 없다.
    lastSyncedAt 은 항상 서버가 돌려준 updated_at 문자열을 그대로 쓴다(기기 시계 무관). */
 async function sbUpsert(force,p){
   await fresh();
   if(force)throw new Error('강제 덮어쓰기는 차단되어 있습니다');
   if(!p||p.uid!==session.uid||!validData(p.data))throw new Error('invalid save');
-  const guard=await fetch(SB_URL+'/rest/v1/rpc/tofs_safety_status',{headers:sbH()});
+  const guard=await fetchT(SB_URL+'/rest/v1/rpc/tofs_safety_status',{headers:sbH()});
   if(!guard.ok)throw new Error('서버 보호 설정이 필요합니다. 자료는 이 기기에 보관합니다.');
-  const protection=await guard.json();
+  const protection=await bodyJson(guard);
   if(protection.protocol!=='safe-1'||protection.enabled!==true)throw new Error('서버 보호가 활성화되지 않았습니다');
   /* Unknown server state may only be read. Never infer an empty server on failure. */
   if(cloudState==='unknown'){
-    const row=await sbLoad();
-    if(row){
-      if(row.updated_at!==p.base)throw {conflict:true,row};
-      cloudState='loaded';
-    }else if(p.base!==null){throw {conflict:true,row:null};}
-    else cloudState='empty';
+    const v=await sbVer();   /* 판 번호만 — 장부(2~3MB)는 어긋났을 때만 doSync 가 받아 가린다 */
+    if(v!==p.base)throw {conflict:true};
+    cloudState=v?'loaded':'empty';
   }
   const headers=Object.assign(sbH(),{'X-TOFS-Client':'safe-1','X-TOFS-Base-Version':p.base||'new',Prefer:'return=representation'});
   const body=JSON.stringify({user_id:p.uid,data:p.data});
   const url=SB_URL+'/rest/v1/app_state?'+(p.base?'user_id=eq.'+p.uid+'&updated_at=eq.'+encodeURIComponent(p.base):'')+'&select=updated_at';
   await noteSent(p);   /* 실제로 올리기 직전에만(연결이 안 될 때는 지문을 만들지 않는다) */
-  const r=await fetch(url,{method:p.base?'PATCH':'POST',headers,body});
-  if(r.status===409)throw {conflict:true,row:null};
+  const ms=20000+body.length/25,t0=Date.now();if(upMs>ms/2)late[url]=3;   /* 주소에 판 번호가 있어 저장마다 새 주소다 — 지난번에 느렸으면 처음부터 세 배로 기다린다(아니면 고칠 때마다 한 번씩 끊었다 다시 올린다) */
+  const r=await fetchT(url,{method:p.base?'PATCH':'POST',headers,body},ms);   /* 0.2Mbps 보다 느리면 일단 끊는다 — 응답만 잃은 저장은 settle 이 알아본다 */
+  if(r.status===409)throw {conflict:true};
   if(!r.ok)throw new Error('save '+r.status);
-  const rows=await r.json();
-  if(!Array.isArray(rows)||rows.length!==1||!rows[0].updated_at)throw {conflict:true,row:null};
-  lastSyncedAt=rows[0].updated_at;cloudState='loaded';return lastSyncedAt;
+  const rows=await bodyJson(r);
+  if(!Array.isArray(rows)||rows.length!==1||!rows[0].updated_at)throw {conflict:true};
+  upMs=Date.now()-t0;lastSyncedAt=rows[0].updated_at;cloudState='loaded';return lastSyncedAt;
 }
 
 
 function doLogout(force){
+  if(force&&DB){showLogin('로그인이 끊겼습니다 · 다시 로그인하면 이어서 저장합니다');return;}   /* 쓰던 중이면 화면 · 안 올라간 내용을 그대로 두고 로그인만 다시 받는다 */
   if(syncDirty||syncBusy||cacheFault){toast('미전송 자료가 있습니다. 서버 저장 확인 또는 파일 백업 후 로그아웃하세요.');return;}
   if(!force&&!confirm('로그아웃할까요?'))return;
   clearTimeout(refT);clearTimeout(syncT);session=null;
@@ -1242,9 +1279,12 @@ function showLogin(msg){
   try{em.value=localStorage.getItem(KEY+'-email')||'';}catch(e){}
   if(!IS_TOUCH)setTimeout(()=>{(em.value?pw:em).focus();},50);
   const go=async()=>{er.textContent='';bt.disabled=true;bt.textContent='확인 중…';
-    try{const j=await sbAuth('token?grant_type=password',{email:em.value.trim(),password:pw.value});
+    try{const j=await sbAuth('token?grant_type=password',{email:em.value.trim(),password:pw.value}),was=session;
       setSession(j);try{localStorage.setItem(KEY+'-email',em.value.trim());}catch(e){}
-      ov.remove();await enterApp();}
+      /* 쓰던 화면 위에서 다른 계정으로 로그인 — 화면과 안 올라간 내용은 앞 계정 것이다. 새 로그인은 적어만 두고 앱을 다시 켠다(나가기를 취소해도 이 창은 앞 계정 그대로라 섞이지 않는다) */
+      if(was&&was.uid!==session.uid){session=was;location.reload();throw {msg:'다른 계정입니다 · 앱을 다시 켜면 그 계정으로 열립니다'};}
+      ov.remove();if(was){syncDirty?doSync():pullLatest();return;}
+      await enterApp();}
     catch(e){bt.disabled=false;bt.textContent='로그인';
       const c=(e&&(e.error_code||e.error))||'';
       er.textContent = c==='invalid_credentials'?'이메일 또는 비밀번호가 올바르지 않습니다.'
@@ -1253,16 +1293,31 @@ function showLogin(msg){
   bt.onclick=go; pw.onkeydown=e=>{if(e.key==='Enter')go();}; em.onkeydown=e=>{if(e.key==='Enter')pw.focus();};
 }
 
+/* 서버 확인(창 잠금 · 로그인 갱신 · 장부 판 묻기)을 기다리는 동안 이 기기 장부를 흐리게 잠근 채 먼저 보여 준다.
+   안 올라간 내용이 있거나, 지문이 안 맞거나, 잠글 수 없는 옛 브라우저(inert 없음)면 전처럼 기다린다.
+   잠금은 enterApp 이 새 장부를 다 그린 다음에만 푼다 — 그 전에 풀면 옛 화면에 고친 것이 새 장부를 덮는다.
+   백업(복구 도구) · 버전 · 로그아웃은 잠그지 않는다 — 켜다가 무슨 까닭으로 멈춰도 빠져나갈 길 */
+function lockView(note){const b=document.querySelector('.appbar');if(note)b.dataset.note=note;else delete b.dataset.note;
+  document.querySelectorAll('.wrap,.psel,#newProjBtn,#saveNowBtn').forEach(x=>{x.inert=!!note;});}
+async function peek(){
+  if(!('inert' in HTMLElement.prototype))return;
+  const c=await readCache();if(!c.v||localStorage.getItem(pendingKey())||await durableGet(pendingKey()))return;
+  lockView('지난번 자료 · 서버 확인 중 — 확인되면 고칠 수 있습니다');DB=JSON.parse(c.raw);myActive();render();
+}
+/* 보던 현장은 기기마다 기억한다 — 현장 고르기는 서버에 올리지 않는다(고르기만 해도 2~3MB를 올려 다른 기기 판을 낡게 하던 것) */
+function myActive(){try{const a=localStorage.getItem(KEY+'-active');if(a&&DB.projects.some(p=>p.id===a))DB.active=a;}catch(e){}}
 async function enterApp(){
   setSync('busy','불러오는 중');syncReady=false;
-  let row=null,loadOk=false,pending=null,why=null;
+  const lb=document.getElementById('logoutBtn');if(lb){lb.hidden=false;lb.onclick=()=>doLogout(false);}   /* 맨 먼저 — 켜다 멈춰도, 현장이 하나도 없어도 나갈 수 있게 */
+  let row=null,loadOk=false,pending=null,why=null,old=null;
   try{
     const legacy=readOnly?null:localStorage.getItem(pendingKey());
     if(legacy&&!await durableGet(pendingKey()))await durablePending(pendingKey(),null,legacy);
     pending=await readPending();
     if(legacy&&pending&&JSON.stringify(pending)===legacy)localStorage.removeItem(pendingKey());
   }catch(e){localFailure();why='local';}
-  try{row=await sbLoad();loadOk=true;}catch(e){}
+  /* 서버 판 번호가 이 기기 캐시(지문 확인)와 같으면 장부를 다시 받지 않고 캐시 것을 쓴다. 그 뒤는 받았을 때와 똑같이 간다 — adoptCloud 가 다시 써 보아야 기기 저장이 고장 난 것을 고치기 전에 알린다 */
+  try{const [c,v]=await Promise.all([readCache().catch(()=>({})),sbVer()]);old=c.v;row=v&&v===c.v?{data:JSON.parse(c.raw),updated_at:v}:await sbLoad();loadOk=true;}catch(e){}
   cloudState=loadOk?(row?'loaded':'empty'):'unknown';
   if(readOnly){
     /* 보기 전용 창 — 다른 창의 보관함으로 충돌 판정·사본 만들기를 하지 않고 보기만 한다 */
@@ -1294,9 +1349,9 @@ async function enterApp(){
       else setSync('bad',loadOk?'새 계정 · 아직 서버에 저장하지 않음':'서버 연결 안 됨 · 서버와 맞춰 보지 못함');
     }
   }
+  if(!loadOk){rvtDue=true;pullT=setTimeout(pullLatest,3000);}   /* 5초에 끊은 것일 수 있다 — 1분을 기다리지 않고 곧 다시 묻는다 */
   if(why)stopSync(why);   /* 앱을 켤 때마다 멈춤이면 창을 다시 띄운다 */
-  /* 보던 현장은 기기마다 기억한다 — 현장 고르기는 서버에 올리지 않는다(고르기만 해도 2~3MB를 올려 다른 기기 판을 낡게 하던 것) */
-  try{const a=localStorage.getItem(KEY+'-active');if(a&&DB.projects.some(p=>p.id===a))DB.active=a;}catch(e){}
+  myActive();
 
 
   DB.trades=DB.trades||DEFAULT_TRADES.slice();
@@ -1322,21 +1377,23 @@ async function enterApp(){
     DB.priceSeedV=3;save();
   }
   DB.projects.forEach(pr=>{pr.estimates=pr.estimates||[];pr.contracts=pr.contracts||[];});
-  if(!DB.projects.length){syncReady=true;setSync('bad','등록된 현장 없음 · 회사 공용 자료는 보존됨');return;}
+  if(!DB.projects.length){for(const i of ['projSelect','phead','tabs','content'])document.getElementById(i).innerHTML='';document.getElementById('newProjBtn').style.display='';   /* 먼저 보인 옛 화면을 치우고 푼다 */
+    syncReady=true;lockView();setSync('bad','등록된 현장 없음 · 회사 공용 자료는 보존됨');return;}
+  if(document.querySelector('.wrap').inert){render();lockView('레빗 자료 확인 중 — 곧 고칠 수 있습니다');}   /* 레빗 답이 늦어도 옛 숫자가 남아 있지 않게 */
   /* 레빗 반영·연결 확인은 쓰는 창에서만 — 보기 전용 창은 저장하지 못한다 */
   if(!readOnly&&!syncDirty&&!syncBlocked&&!cacheFault&&cloudState==='loaded'){syncReady=true;try{await rvtSyncOnLoad(true);}catch(e){}}
+  setTimeout(()=>{if(navigator.serviceWorker?.controller)TOOLS.forEach(u=>caches.match(u).then(h=>h||fetch(u)).catch(()=>{}));},1500);   /* 신호 없는 현장에서도 쓰게 도구를 담아 둔다(기기마다 한 번 0.3MB) — 켜기와 망을 나눠 쓰지 않게 장부를 받은 뒤에 */
   syncReady=true;queueSync();   /* 레빗에서 보낸 자료 반영 (표 없음·오프라인이면 조용히) */
-  state.calMonth=(proj().info.start||todayStr()).slice(0,7);
-  const lb=document.getElementById('logoutBtn');if(lb){lb.hidden=false;lb.onclick=()=>doLogout(false);}
-  render();
+  render();lockView();if(IS_TOUCH&&old&&old!==lastSyncedAt)calDragEndAt=Date.now()+150;   /* 휴대폰: 잠긴 동안 누르고 있던 손이 자리가 바뀐 옆줄을 누른다 — 새 장부로 바뀌었으면 0.5초는 누름을 안 받는다 */
   if(!readOnly){const pend=rvtPending(proj());if(pend)rvtLinkDialog(proj(),pend);}   /* 같은 이름의 레빗 자료가 있으면 처음 한 번 연결 확인 */
+  if(!readOnly)openDrafts().catch(()=>{});
 }
 
 /* ===== 앱 버전 표시 + 새 버전 확인 ===== */
-const APP_VERSION='9.28.2';
+const APP_VERSION='9.29.0';
 let verCheckedAt=0, verNew=null;
 async function fetchAppVersion(){
-  const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});
+  const r=await fetch(location.pathname+'?ver',{cache:'no-cache'});   /* 서버에 꼭 묻되, 그대로면 앱 파일(200KB)을 다시 받지 않는다. 주소를 앱과 달리 둔다 — 같으면 이 확인이 답 없이 걸린 동안 다시 켠 앱이 20초 기다린다(크롬 캐시 잠금) */
   const m=(await r.text()).match(/APP_VERSION='([^']+)'/);
   return m?m[1]:null;
 }
@@ -1359,15 +1416,37 @@ setTimeout(()=>checkAppUpdate(false),2500);
 /* 다른 기기에서 수정한 내용을 화면 복귀 시 자동 반영 (+10분 지나면 버전도 재확인) */
 /* 입력 창이 열려 있거나 글칸에 친 글자가 남아 있으면 받기를 미룬다 — 받으면 열린 창은 옛 자료를 붙들고, 다시 그린 글칸은 친 글자를 잃는다.
    실측판(.ms-ov)은 저장 때 현장·실측 id로 다시 찾으므로 미루지 않는다. 충돌 창이 떠 있으면 어차피 받지 않는다 */
+let composing=0;for(const t of ['compositionstart','compositionupdate','compositionend'])addEventListener(t,()=>{composing=t==='compositionend'?0:Date.now();},true);   /* 한글을 치는 도중 다시 그리면 만들던 글자를 잃는다 — 멈춘 지 3초면 다시 그린다(윈도는 다 친 글자도 조합 중으로 남긴다) */
 const holdPull=()=>{const a=document.activeElement;
-  return !!document.querySelector('.overlay:not(#safeConflict)')||!!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value!==a.defaultValue);};
+  return Date.now()-composing<3000||!!document.querySelector('.overlay:not(#safeConflict)')||!!(a&&a.matches('input:not([type=checkbox]),textarea')&&a.value!==a.defaultValue);};   /* 체크칸은 늘 값(on)과 처음 값('')이 달라, 눌러 두기만 해도 끝없이 미룬다 */
+/* 받은 장부로 다시 그린다 — 사람이 누른 것이 아니라서, 두고 간 커서와 적다 만 할 일이 말없이 사라지면 돌아와 이어 친 글이 아무 데도 안 남는다. 같은 칸에 돌려놓는다 */
+function renderPulled(){
+  const c=document.getElementById('content'),site=document.getElementById('projSelect').value,todo=[...c.querySelectorAll('.addbar input')].filter(e=>e.value!==e.defaultValue),sign=document.getElementById('estAdjSign')?.value;
+  /* 숫자칸은 커서 자리를 알려 주지 않는다 — 양쪽 글자를 골라 보고 센다. 셈이 안 맞는 브라우저(맥 사파리)이거나 몇 글자만 골라 두었거나 「-」만 쳐 두었으면 두지 않는다(엉뚱한 자리에 두면 금액이 열 배가 된다) */
+  const a=document.activeElement,num=a.type==='number',S=getSelection(),sel=S+'',all=sel===a.value&&!a.validity?.badInput,to=a.selectionEnd;let from=a.selectionStart;
+  if(num&&all)from=0;else if(num&&!sel&&c.contains(a)){const side=w=>{S.modify('extend',w,'lineboundary');return(S+'').length;},l=side('backward');if(l+side('forward')===a.value.length)from=l;}
+  const key=e=>{let k='';for(;e!==c;e=e.parentElement)k+=e.nodeName+e.id+JSON.stringify(e.dataset);return k;};   /* 조상까지 이은 이름표 — 다시 그린 뒤에도 같은 칸을 찾는다 */
+  const k=from!=null&&c.contains(a)&&!matchMedia('(pointer:coarse)').matches&&key(a);   /* 휴대폰은 자판이 올라와 두지 않는다 · 날짜칸은 커서가 「연도」로 가서 두지 않는다 */
+  render();
+  if(site!==DB.active)return;   /* 보던 현장이 다른 기기에서 지워졌다 — 이어 치는 글이 다른 현장에 들어가지 않게 */
+  for(const e of todo)document.getElementById(e.id).value=e.value;
+  if(sign&&document.getElementById('estAdjAmt')?.value==='')document.getElementById('estAdjSign').value=sign;   /* 금액을 치기 전에 골라 둔 「증」이 「감」으로 돌아가 돈이 거꾸로 들어갔다 */
+  const n=k&&[...c.querySelectorAll(a.nodeName)].find(e=>key(e)===k);if(!n)return;
+  n.focus({preventScroll:true});if(!num)n.setSelectionRange(from,to);else if(all)n.select();else{S.modify('move','backward','lineboundary');while(from--)S.modify('move','forward','character');}
+}
 /* pulled: 받았지만 입력 창이 열려 있어 아직 못 넣은 최신본 {row, from: 받을 때의 기준 판} · pulling: 지금 도는 받기 */
-let pullT=null,pulled=null,pulling=null,pullFails=0,rvtDue=false;
-/* 판 번호만 묻는다(수백 바이트) — 창 클릭·신호 복구·1분마다는 이것만 묻고, 바뀌었을 때만 2~3MB를 받는다 */
-async function sbVer(){await fresh();const r=await fetch(SB_URL+'/rest/v1/app_state?select=updated_at&user_id=eq.'+session.uid,{headers:sbH()});if(!r.ok)throw new Error('load '+r.status);const x=(await r.json())[0];return x?x.updated_at:null;}
+let pullT=null,pulled=null,pulling=null,pullFails=0,rvtDue=false,hurry=false,gotAt=0,askedVer='';
+let usedAt=0;for(const t of ['pointermove','keydown'])addEventListener(t,()=>{usedAt=Date.now();},{capture:true,passive:true});   /* 이 창을 마지막으로 만진 때 */
+/* 판 번호만 묻는다(수백 바이트) — 창 클릭·신호 복구·10초(휴대폰은 1분)마다는 이것만 묻고, 바뀌었을 때만 2~3MB를 받는다 */
+async function sbVer(){await fresh();const r=await fetchT(SB_URL+'/rest/v1/app_state?select=updated_at&user_id=eq.'+session.uid,{headers:sbH()});if(!r.ok)throw new Error('load '+r.status);const x=(await bodyJson(r))[0];return x?x.updated_at:null;}
 /* full: 앱을 다시 열 때(지금처럼 바로 받는다). 여러 곳에서 겹쳐 불려도 하나만 돈다.
    그때의 레빗 자료 확인(rvtDue)은 돌고 있는 받기가 이어서 한다 — Alt-Tab처럼 창 누름(focus) 받기가 먼저 돌아도 건너뛰지 않게 */
-function pullLatest(full){if(full)rvtDue=true;return pulling||(pulling=pull(full).finally(()=>{pulling=null;}));}
+function pullLatest(full,tick){if(full)rvtDue=true;if(!tick)hurry=true;   /* tick: 10초마다 저절로 묻는 것 — 그 밖에는(사람이 누름 · 돌아옴 · 실패한 뒤 다시) 급하다 */
+  /* 밤새 켜 둔 앱 — 날이 바뀌면 받을 것이 없어도(신호 없음 · 보기 전용 창도) 다시 그린다. 홈의 「오늘 할 일」이 어제 것이고, 아침에 적은 메모 · 할 일이 어제 날짜로 들어갔다.
+     적던 글이 있으면 기다린다 — 저장된 글도 마지막 글자 뒤 1분은(그사이 다시 그리면 커서가 풀려 이어 친 글이 사라진다).
+     오늘이 보이는 홈 · 현장관리만 — 다른 탭은 고르기만 해 둔 것(미분류 거래의 현장, 견적의 「증」)이 풀려 돈이 엉뚱한 데로 들어간다 */
+  if(drawnDay&&drawnDay!==todayStr()&&/^(home|schedule)$/.test(state.tab)&&DB.projects.length&&!holdPull()&&!document.getElementById('todoInput')?.value&&Date.now()-typedAt>6e4)renderPulled();
+  return pulling||(pulling=pull(full).finally(()=>{pulling=null;}));}
 async function pull(full){
   clearTimeout(pullT);
   if(document.visibilityState!=='visible'||!session||!DB||!syncReady||syncBusy||syncDirty||syncBlocked||cacheFault)return;   /* 켜는 중(enterApp)에는 받지 않는다 */
@@ -1380,24 +1459,27 @@ async function pull(full){
       const v=full?null:await sbVer();if(moved())return;
       if(full||v!==base){
         let row=!full&&pulled&&pulled.row.updated_at===v?pulled.row:null;   /* 받아 둔 것이 아직 최신이면 다시 받지 않는다 */
-        if(!row){setSync('busy','최신 자료 받는 중');shown=true;row=await sbLoad();if(moved())return;}
+        /* 다른 기기에서 이어 적는 동안은 저장마다 판이 바뀐다 — 아무도 안 쓰는 컴퓨터가 그때마다 통째로 받으면 무료 한도를 며칠 만에 쓴다. 2분 넘게 안 만졌으면 두 번 물어 같은 판이거나(멎었거나) 받은 지 50초가 지났을 때만.
+           만지는 중이거나 돌아오면 바로 — 옛 장부 위에 고치면 저장이 멈춘다 */
+        if(!row&&!hurry&&v!==askedVer&&Date.now()-usedAt>12e4&&Date.now()-gotAt<5e4){askedVer=v;return;}
+        if(!row){setSync('busy','최신 자료 받는 중');shown=true;row=await sbLoad(full&&base);if(moved())return;hurry=false;gotAt=Date.now();}
         pulled=row&&row.updated_at!==base?{row,from:base,at:Date.now()}:null;
-      }else pulled=null;
+      }else{pulled=null;hurry=false;}
     }
     pullFails=0;
     if(pulled){
       /* 입력 창이 열려 있거나 친 글자가 남아 있으면 받아 둔 채 기다린다 — 그 창을 저장할 때(catchUp) 먼저 넣거나, 창이 닫히면 넣는다 */
       if(holdPull()){setSync('busy','최신 자료 받음 · 입력 창을 닫으면 반영');pullT=setTimeout(pullLatest,1500);return;}
-      await adoptCloud(pulled.row,holdPull);pulled=null;render();shown=true;
+      await adoptCloud(pulled.row,holdPull);pulled=null;renderPulled();shown=true;
     }
     if(shown)setSync('ok','서버 최신본 확인');
-    if(rvtDue&&!readOnly&&!holdPull()){rvtDue=false;if(await rvtSyncOnLoad(false))render();}
+    if(rvtDue&&!readOnly&&!holdPull()){rvtDue=false;if(await rvtSyncOnLoad(false))renderPulled();}
   }catch(e){
     if(cacheFault){setSync('bad','기기 보관 실패 · 기존 화면 유지');return;}
     if(moved())return;
     if(pulled&&holdPull()){pulled.at=Date.now();pullT=setTimeout(pullLatest,1500);return;}   /* 받아 둔 채 넣다가 창이 열림(또는 1분 뒤 다시 묻기가 실패) — 닫히면 넣는다. 다시 묻기는 1분 뒤에(실패할 때마다 1.5초 만에 다시 묻거나 2~3MB를 다시 받지 않게) */
     /* 받기에 실패하면(약한 신호) 조금 뒤 다시 받는다 — 그대로 두면 옛 자료 위에 고치다 엇갈린다 */
-    setSync('bad','최신 자료 못 받음 · 다시 시도 중');pullT=setTimeout(pullLatest,Math.min(60000,3000*2**pullFails++));
+    if(hurry)setSync('bad','최신 자료 못 받음 · 다시 시도 중');pullT=setTimeout(pullLatest,Math.min(60000,3000*2**pullFails++));
   }
 }
 /* 입력 창 저장 직전 — 창이 열려 있어 받아만 둔 최신본이 있고 이 기기에 안 올라간 내용이 없으면 먼저 넣는다(옛 기준으로 올려 멈추지 않게).
@@ -1406,30 +1488,67 @@ async function catchUp(ok){
   /* 받는 중이어도 기다리지 않는다 — 기다리는 동안 입력이 아무 데도 저장되지 않아(창 닫기·화면 끄기에 사라짐, 그사이 고친 글자도 버려짐) 9.25.0처럼 바로 저장한다(엇갈리면 멈추고 양쪽 보관) */
   const r=pulled&&pulled.from===lastSyncedAt?pulled.row:null;
   if(!r||readOnly||syncDirty||syncBusy||syncBlocked||cacheFault||!ok(r.data))return;
-  try{await adoptCloud(r);pulled=null;}catch(e){}
+  try{await adoptCloud(r);pulled=null;setSync('ok','서버 최신본 확인');}catch(e){}   /* 이어서 저장하지 않으면(고친 것 없음) 「입력 창을 닫으면 반영」이 계속 남는다 */
 }
 let memoFlush=null;   /* 홈 메모의 기다리는 저장(0.6초)을 바로 하는 함수 */
+const retryNow=()=>{if(syncWait&&syncDirty){clearTimeout(syncT);doSync();}};   /* 기다리던 올리기를 지금 — 휴대폰은 숨겨진 동안 타이머가 멈춰, 돌아온 뒤에 남은 시간을 마저 기다린다 */
 document.addEventListener('visibilitychange',()=>{
   /* 화면이 꺼지거나 다른 앱으로 가면 기다리지 않고 바로 올린다 — 휴대폰은 숨겨진 동안 타이머를 멈춰, 그대로 두면 다음에 켤 때까지 이 기기에만 남는다 */
-  if(document.visibilityState!=='visible'){if(memoFlush)memoFlush();if(syncDirty){clearTimeout(syncT);doSync();}return;}
+  if(document.visibilityState!=='visible'){syncSlept=true;if(memoFlush)memoFlush();if(syncDirty){clearTimeout(syncT);doSync();}return;}
   if(Date.now()-verCheckedAt>600000)checkAppUpdate(false);
-  pullLatest(true);
+  retryNow();pullLatest(true);
 });
-/* 켜 둔 컴퓨터 창을 누를 때·신호가 돌아올 때·화면이 보이는 동안 1분마다 판 번호를 물어 최신본을 받아 둔다(앱을 다시 열 때만 받던 것) */
-addEventListener('focus',()=>pullLatest());
+/* 켜 둔 컴퓨터 창을 누를 때·신호가 돌아올 때·화면이 보이는 동안 10초(휴대폰은 1분)마다 판 번호를 물어 최신본을 받아 둔다(앱을 다시 열 때만 받던 것).
+   창이 이미 앞에 있는 컴퓨터로 돌아와 앉으면 아무 알림도 없어, 1분마다 물을 때는 휴대폰에서 방금 고친 것을 모른 채 옛 자료 위에 고치다 멈췄다. 휴대폰은 켤 때마다 이미 묻고, 신호를 자주 쓰면 배터리가 든다 */
+addEventListener('focus',()=>{retryNow();pullLatest();});
 addEventListener('online',()=>{if(syncDirty){clearTimeout(syncT);doSync();}else pullLatest();});
-setInterval(()=>pullLatest(),60000);
+setInterval(()=>pullLatest(false,true),matchMedia('(pointer:coarse)').matches?60000:10000);
+/* 열린 창은 Esc 로 닫는다 — 맨 위에 보이는 창 하나만(단가 고르기 창에서 누르면 밑에 적던 마감재 창이 닫혔다). 듣는 곳은 여기 하나뿐(창마다 달면 단추로 닫은 창과 그때의 장부가 메모리에 계속 남는다) */
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing)document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('.overlay,.pv-overlay')?._esc?.();});   /* 맥은 한글을 치던 중이면 글자가 굳기 전에 Esc 가 한 번 더 온다 — 그것까지 들으면 한 번 눌러 밑의 창도 닫힌다 */
+/* 창 바깥 · Esc 로 닫을 때 적은 것이 있으면 묻는다 — 휴대폰에서 창 위아래 빈 곳을 한 번 건드리면 쓰던 일지 · 사진이 말없이 사라졌다. q = 저장하지 않으면 사라지는 칸 */
+function askLeave(ov,close,q='input,select,textarea'){const now=()=>[...ov.querySelectorAll(q)].map(e=>e.value+e.checked).join();ov._was=now();ov._typed=()=>now()!==ov._was;
+  return()=>{if(!ov._typed()||confirm('적은 내용을 저장하지 않고 닫을까요?'))close();};}
+/* 새로 적던 창 — 휴대폰은 카메라 · 카톡 · 전화를 쓰는 사이 이 앱을 꺼 버린다. 화면이 숨을 때 적은 칸을 이 기기에 적어 두고(장부와는 따로, 창마다 한 칸) 창이 닫히면 지운다 */
+const draftKey=()=>KEY+'-draft-'+session.uid+'-';
+const keepDraft=o=>{
+  const k=o._kept=draftKey()+o._new.id,d=o._typed()?{at:todayStr(),...o._new,v:Object.fromEntries(new FormData(o.querySelector('#entForm')))}:null;
+  inChain(()=>durableWrite(k,d));   /* 장부 다음 차례로 적는다. 못 적어도(저장 공간) 장부는 그대로다 */
+};
+const keepHidden=()=>{const o=overlayEl;if(document.visibilityState!=='visible'&&session&&!readOnly&&o?._new)keepDraft(o);};
+document.addEventListener('visibilitychange',keepHidden);
+/* 켤 때 남아 있으면 앱이 꺼졌던 것 — 그 창을 다시 연다(장부에는 「추가」를 눌러야 들어간다). 저장 멈춤 · 로그인 · 다른 창이 있으면 그것이 풀린 뒤에 하나씩 */
+const openDrafts=async()=>{for(const k of (await durableKeys()).filter(k=>k.startsWith(draftKey())))await openDraft(k).catch(()=>{});};   /* 하나가 안 열려도(다른 판에서 적은 창) 다음 것은 연다 */
+async function openDraft(k){
+    const {v,...d}=await durableGet(k),T=DB_FORM_TARGET[d.type],[,m,day]=d.at.split('-');
+    while(syncBlocked||holdPull()||document.querySelector('.login-ov,.pv-overlay,.ms-ov'))await new Promise(r=>setTimeout(r,300));
+    const p=DB.projects.find(x=>x.id===d.pid),to=T?DB:p,when=d.at===todayStr()?'':`${+m}월 ${+day}일에 `;
+    if(!to||(to[T||d.type]||[]).some(x=>x.id===d.id)){   /* 그 현장이 없거나, 「추가」는 됐는데 지우기 전에 꺼졌다 */
+      await durableWrite(k,null);if(!to)toast(`현장이 없어 ${when}적던 내용을 버렸습니다`,4000);return;}
+    if(!T&&p!==proj()){seeProj(p.id);render();}
+    syncPriceCats();   /* 직접 만든 분류는 단가 탭을 열기 전에는 고르는 칸에 없다 */
+    FORMS[d.type].fields.forEach(f=>{if(f.t==='images')v[f.k]=JSON.parse(v[f.k]||'[]');});
+    openForm(d.type,null,v);
+    overlayEl.querySelectorAll('select').forEach(e=>{const o=v[e.name];if(o&&e.value!==o)e.add(new Option(o,o,true,true));});   /* 그사이 지워진 분류도 적던 그대로 — 고르는 칸에 없으면 첫 분류로 바뀌어 버린다 */
+    Object.assign(overlayEl,{_new:d,_kept:k,_was:null});   /* _was 를 비운다 — 손대지 않아도 적은 것이 있는 창이다(닫을 때 묻고, 또 숨으면 또 남긴다) */
+    overlayEl.querySelector('#cancelBtn').onclick=overlayEl._esc;   /* 저절로 뜬 창이라, 켜지기를 기다리며 누르던 손이 「취소」를 누른다 — 바깥 누름처럼 묻고 닫는다 */
+    overlayEl.querySelector('.msub').innerHTML=`<b>${when}적던 내용을 다시 열었습니다</b>`;
+}
 
 /* ===== helpers ===== */
 /* iOS 홈화면(설치형) 앱에서 자동 포커스가 키보드를 막는 버그가 있어 터치 기기는 자동 포커스 안 함 */
 const IS_TOUCH='ontouchstart' in window;
+/* 숫자 칸에 커서를 둔 채 휠을 굴리거나 위 · 아래 화살표를 누르면 크롬이 값을 1씩 바꾼다 — 화면을 내리려다 단가 32,000이 31,995로 저장됐다. 휠은 커서를 잠깐 뺐다 돌려놓아 화면만 넘기고, 금액 · 수량 칸의 화살표는 막는다 */
+addEventListener('wheel',({target:t})=>{if(t.type!=='number'||t!==document.activeElement)return;t.blur();requestAnimationFrame(()=>{if(document.activeElement===document.body&&t.isConnected)t.focus({preventScroll:true});});},{capture:true,passive:true});
+addEventListener('keydown',e=>{if(e.target.step==='any'&&/^Arrow(Up|Down)$/.test(e.key))e.preventDefault();},true);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const won=n=>'₩'+(Number(n)||0).toLocaleString('ko-KR');
 const wonp=n=>(Number(n)||0).toLocaleString('ko-KR')+'원';
 const numf=n=>(Number(n)||0).toLocaleString('ko-KR',{maximumFractionDigits:2});
 const proj=()=>DB.projects.find(p=>p.id===DB.active)||DB.projects[0];
 /* 보던 현장은 이 기기에만 기억한다 — 현장을 고르기만 하면 저장(업로드)하지 않는다. 고르기만 해도 2~3MB를 올려 판 번호가 바뀌고 다른 기기가 엇갈리던 원인 */
-const seeProj=id=>{DB.active=id;try{localStorage.setItem(KEY+'-active',id);}catch(e){}};
+/* 앞 현장에서 보던 달은 잇지 않는다 — 기록이 있는 현장이 「0명」 · 빈 달력으로 보이고, 새 출력이 앞 현장의 달로 들어갔다. 노무비에서 고른 달은 이 현장에도 그 달 기록이 있으면 둔다(한 달을 골라 현장마다 견줄 때) */
+const seeProj=id=>{if(id!==DB.active){DB.active=id;state.calMonth=null;if(!(proj().workers||[]).some(w=>(w.date||'').slice(0,7)===state.laborMonth))state.laborMonth=null;}
+  try{localStorage.setItem(KEY+'-active',id);}catch(e){}};
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayStr=()=>dkey(new Date());
 const fdate=d=>{if(!d)return'—';const[y,m,day]=String(d).split('T')[0].split('-');return`${m}.${day}`;};
@@ -1438,6 +1557,11 @@ const fdt=v=>{if(!v)return'—';const[d,t]=String(v).split('T');return fdate(d)+
 const fdateF=d=>{if(!d)return'—';const[y,m,day]=d.split('-');return`${y}. ${m}. ${day}`;};
 const weeks=(a,b)=>Math.max(1,Math.ceil((new Date(b)-new Date(a))/6048e5));
 const daysBetween=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+/* 새해 앞뒤에 달 · 날만 고치면 해가 그대로 남아 한 해 어긋난다(12월 지출이 내년 12월로) — 적은 날(지출 · 노무 · 일지 · 발주일)은 석 달 넘게 앞날이면, 잡는 날(착공 · 공정 · 납기)은 오늘과 한 해쯤 차이 나면. 준공은 한 해 뒤일 수 있다.
+   출력(노무)은 이틀 넘게 앞날이거나, 보던 달이 아닌 한 해쯤 앞날짜면 — 새해에 지난달 것을 몰아 적을 때 날만 치면 이달로, 달 · 날만 치면 내년 12월로 들어간다 */
+const dayOk=new Set();   /* 「확인」하신 날짜 — 앱을 켠 동안 같은 날짜를 줄마다 또 묻지 않는다(자꾸 물으면 안 읽고 누르게 된다) */
+const oddYear=(type,k,d)=>{const n=daysBetween(todayStr(),d);if(type==='workers')return n>1||n<-300&&d.slice(0,7)!==(state.laborMonth||state.laborSeen?.[DB.active]);
+  return /^(start|end|dueDate)$/.test(k)?Math.abs(Math.abs(n)-365)<=90&&!(type==='info'&&k==='end'&&n>0):n>90;};
 
 /* ===== 한눈에 보기(9.27.0) — 숫자 계산 =====
    홈 보드 · 현장 「요약」 탭 · 일정의 납기 ◆ · 정산이 모두 이 한 함수의 숫자를 쓴다.
@@ -1499,29 +1623,33 @@ const TRADE={'철거':'#D24B3E','전기':'#2E86C1','설비':'#17A589','시스템
 function tradeColor(name){ if(TRADE[name])return TRADE[name]; let h=0; for(const ch of(name||'x'))h=(h*31+ch.charCodeAt(0))>>>0; const pal=['#D24B3E','#2E86C1','#17A589','#7DAE2E','#3F5BB0','#C8912E','#8E44AD','#149181','#2E9AA8','#C57A3E']; return pal[h%pal.length]; }
 const mix=(hex,a)=>{const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;};
 
+/* JPEG · PNG 머리글에 적힌 화소 수(모르면 0) */
+async function photoPixels(file){const v=new DataView(await file.slice(0,262144).arrayBuffer());
+  if(v.getUint32(0)===0x89504E47)return v.getUint32(16)*v.getUint32(20);
+  if(v.getUint16(0)!==0xFFD8)return 0;
+  for(let i=2,m;(m=v.getUint16(i))>=0xFF00;i+=2+v.getUint16(i+2))if(m>=0xFFC0&&m<=0xFFC2)return v.getUint16(i+5)*v.getUint16(i+7);
+  return 0;}
+/* 사진 파일 읽기 — <img> 로 읽으면 다 쓴 뒤에도 크롬이 펼친 원본을 한동안 수백 MB 들고 있어, 바로 버릴 수 있는 bitmap 으로 읽는다.
+   크롬 계열에서 2,500만 화소까지만. 나머지는 예전 그대로 <img> — 아이폰은 사진이 옆으로 누울 수 있고(WebKit 버그 237895), 더 큰 사진은 통째로 펼치면 순간 수백 MB */
+async function readPhoto(file){
+  if(/Chrome\//.test(navigator.userAgent))try{const px=await photoPixels(file);if(px&&px<=25e6)return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}
+  return new Promise(res=>{const img=new Image();img.onload=()=>res(img);img.onerror=()=>{URL.revokeObjectURL(img.src);res(null);};img.src=URL.createObjectURL(file);});}
+/* bitmap 은 원본이 그림장치에 남지 않는 캔버스에, 품질 high 로(기본값이면 가는 줄눈이 끊겨 보인다) */
+const photoCtx=(cv,im)=>{const ctx=cv.getContext('2d',{willReadFrequently:!!im.close});if(im.close)ctx.imageSmoothingQuality='high';return ctx;};
+const dropPhoto=im=>im.close?im.close():URL.revokeObjectURL(im.src);
 /* 사진을 긴 변 max(기본 1280px)로 자동 압축. png=true면 투명 유지(로고용) */
-function compressImage(file,max,png){return new Promise(res=>{const img=new Image();
-  img.onload=()=>{const MAX=max||1280;let w=img.naturalWidth,h=img.naturalHeight;
-    if(w>MAX||h>MAX){const k=MAX/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
-    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-    cv.getContext('2d').drawImage(img,0,0,w,h);
-    URL.revokeObjectURL(img.src);
-    const usePng=png||(file&&file.type==='image/png');
-    try{res(usePng?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.72));}catch(e){res(null);}};
-  img.onerror=()=>{URL.revokeObjectURL(img.src);res(null);};
-  img.src=URL.createObjectURL(file);});}
+async function compressImage(file,max,png){const im=await readPhoto(file);if(!im)return null;
+  try{const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,(max||1280)/Math.max(W,H)),cv=document.createElement('canvas');
+  cv.width=Math.round(W*k);cv.height=Math.round(H*k);
+  photoCtx(cv,im).drawImage(im,0,0,cv.width,cv.height);dropPhoto(im);
+  return png||(file&&file.type==='image/png')?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.72);}catch(e){dropPhoto(im);return null;}}   /* 그림판을 못 얻어도 그 한 장만 빠진다 */
 /* 마감재·자재 사진 규격화 — 항상 동일 사이즈(720×540, 4:3) 중앙 크롭. 홈페이지 캡쳐가 들쭉날쭉해도 통일됨 */
-function normSpecImage(file){return new Promise(res=>{const img=new Image();
-  img.onload=()=>{const W=720,H=540;
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-    const k=Math.max(W/img.naturalWidth,H/img.naturalHeight);
-    const w=img.naturalWidth*k,h=img.naturalHeight*k;
-    const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-    ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
-    URL.revokeObjectURL(img.src);
-    try{res(cv.toDataURL('image/jpeg',.78));}catch(e){res(null);}};
-  img.onerror=()=>{URL.revokeObjectURL(img.src);res(null);};
-  img.src=URL.createObjectURL(file);});}
+async function normSpecImage(file){const im=await readPhoto(file);if(!im)return null;
+  try{const W=720,H=540,W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height,k=Math.max(W/W0,H/H0),w=W0*k,h=H0*k;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=photoCtx(cv,im);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);dropPhoto(im);
+  return cv.toDataURL('image/jpeg',.78);}catch(e){dropPhoto(im);return null;}}
 
 const SCH_ST={'예정':'neutral','진행중':'accent','완료':'good','지연':'bad'};
 const ORD_ST={'발주전':'neutral','발주완료':'warn','입고완료':'good'};
@@ -1562,14 +1690,26 @@ function refreshTrades(){const dl=document.getElementById('dl-trades');if(dl)dl.
   const dv=document.getElementById('dl-vendors');if(dv)dv.innerHTML=(DB.vendors||[]).map(v=>`<option value="${esc(v.name)}">${esc([v.vtype,v.category].filter(Boolean).join(' · '))}</option>`).join('');}
 
 /* ===== render ===== */
-function render(){ refreshTrades(); renderProjSelect(); renderHead(); renderTabs();
-  const c=document.getElementById('content');
+let drawnDay='',typedAt=0;addEventListener('input',()=>{typedAt=Date.now();},true);   /* 화면을 그린 날 · 마지막으로 글자를 친 때 */
+let drawnAt='',drawnTab='';   /* 마지막에 그린 화면 — 현장까지 · 현장 빼고 */
+function render(){
+  const c=document.getElementById('content'),wide=()=>[...c.querySelectorAll('.subtabs,.gwrap,.tbl-wrap')].map(e=>({e,x:e.scrollLeft,n:e.querySelectorAll('tr').length})),was=wide();
+  drawnDay=todayStr(); refreshTrades(); renderProjSelect(); renderHead(); renderTabs();
   if(!TABS.some(t=>t.id===state.tab))state.tab='home';
   /* 홈에서는 새 프로젝트 버튼 숨김 (회사 전체 현황 화면) */
   const npb=document.getElementById('newProjBtn');if(npb)npb.style.display=state.tab==='home'?'none':'';
   /* 홈·단가 탭은 회사 전체 화면이라 프로젝트 헤더 숨김 */
   document.getElementById('phead').style.display=(state.tab==='home'||state.tab==='price'||state.tab==='vendors'||state.tab==='laborco')?'none':'';
   ({home:vHome,schedule:vSchedule,est:vEstimates,contract:vContract,materials:vMaterials,orders:vOrders,vendors:vVendors,price:vPrice,drive:vDrive,expenses:vExpenses,laborco:vLaborCo,settle:vSettle}[state.tab])(c);
+  const tab=[state.tab,state.siteSub,state.expScope,state.ordScope,state.estOpen,state.ctrOpen].join(),at=DB.active+tab,now=wide();
+  /* 고른 하위 탭이 휴대폰 화면 밖에 숨지 않게 */
+  const on=c.querySelector('.subtabs .on'),s=on&&on.parentNode;if(s)s.scrollLeft=on.offsetLeft-s.offsetLeft-(s.clientWidth-on.offsetWidth)/2;
+  /* 통째로 다시 그리면 타임라인 · 넓은 표가 왼쪽 처음으로 돌아간다 — 같은 화면이면 밀어 둔 자리를 되살린다. 표 수가 달라졌으면 어느 표였는지 모르니 그만두고, 줄이 늘어난 표는 처음부터 보인다(새 줄은 왼쪽 품명부터 적는다) */
+  if(at===drawnAt&&now.length===was.length)now.forEach((t,i)=>{if(t.n<=was[i].n)t.e.scrollLeft=was[i].x;});
+  /* 다른 화면으로 건너왔는데 첫 줄이 위로 숨었으면 탭 줄까지 올린다 — 앞 화면에서 보던 높이 그대로라 새 화면의 한가운데에 떨어졌다. 탭을 눌러 왔으면 그 줄이 보이므로 움직이지 않는다 */
+  if(tab!==drawnTab){const bar=document.querySelector('.appbar').offsetHeight;
+    if(c.firstElementChild.getBoundingClientRect().bottom<=bar)scrollBy(0,document.getElementById('tabs').getBoundingClientRect().top-bar);}
+  drawnAt=at;drawnTab=tab;
 }
 const isArchived=p=>p.info.status==='완료'||p.info.status==='취소';
 function renderProjSelect(){const s=document.getElementById('projSelect');
@@ -1578,7 +1718,7 @@ function renderProjSelect(){const s=document.getElementById('projSelect');
   s.innerHTML=
     (act.length?`<optgroup label="진행 중인 현장">${act.map(opt).join('')}</optgroup>`:'')+
     (arch.length?`<optgroup label="완료 · 보관 (${arch.length})">${arch.map(opt).join('')}</optgroup>`:'');
-  s.onchange=()=>{seeProj(s.value);state.calMonth=(proj().info.start||'2026-07').slice(0,7);render();};}
+  s.onchange=()=>{seeProj(s.value);render();};}
 function renderTabs(){const t=document.getElementById('tabs');
   t.innerHTML=TABS.map(x=>`<button data-tab="${x.id}" class="${state.tab===x.id?'active':''}">${x.label}${x.badge?`<span class="badge ${x.gray?'gray':''}">${x.badge}</span>`:''}</button>`).join('');
   t.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});}
@@ -1599,7 +1739,7 @@ function renderHead(){
       <button class="btn sm" id="editInfoBtn">${svg(IC.edit)}정보 수정</button>
     </div>
     <div class="amount" data-edit-info>
-      <div><div class="l">프로젝트 금액</div><div class="v num">${wonp(hm.contract)} <small>${byCtr?(nC>1?`계약서 ${nC}장 합`:'계약서 금액')+' · 부가세 별도':`부가세 ${esc(i.vat||'별도')}`}</small></div></div>
+      <div><div class="l">프로젝트 금액</div><div class="v num">${wonp(hm.contract)} <small>${byCtr?(nC>1?`계약서 ${nC}장 합`:'계약서 금액')+' · '+ctrVatLabel(p):`부가세 ${esc(i.vat||'별도')}`}</small></div></div>
       <span class="chev">${svg(IC.chev)}</span>
     </div>
     <div class="pinfo">
@@ -1636,8 +1776,8 @@ function openScheduleCopy(){
     <div class="modal-foot"><span></span><div class="right"><button class="btn" id="scClose">닫기</button><button class="btn ${canShare()?'':'green'}" id="scCopy">${svg(IC.copy)}${canShare()?'복사만':'복사하기'}</button>${canShare()?`<button class="btn green" id="scShare">${svg(IC.share)}카톡·문자로 보내기</button>`:''}</div></div></div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,close,'#scMemo');
   const sel=ov.querySelector('#scPhase'),memo=ov.querySelector('#scMemo'),prev=ov.querySelector('#scPrev');
   const rng=s=>`${s.start||'-'} ~ ${s.end||'-'}`;
   const build=()=>{
@@ -1671,12 +1811,14 @@ function shareText(t,label){
 }
 
 /* 일정표·발주서 시트를 PNG 이미지로 변환해 공유(폰) 또는 저장(PC) */
+/* 바깥 서버에서 받는 도구 [서류 그림, 엑셀] — sw.js 가 기기에 담아 두므로 이 줄은 sw.js 의 것과 같아야 하고, 판을 못박아야 한다(latest 금지) */
+const TOOLS=['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'];
 let h2cP=null;
 function loadH2C(){
   if(window.html2canvas)return Promise.resolve();
   if(h2cP)return h2cP;
   h2cP=new Promise((res,rej)=>{const s=document.createElement('script');
-    s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    s.src=TOOLS[0];
     s.onload=res; s.onerror=()=>{h2cP=null;rej(new Error('cdn'));};
     document.head.appendChild(s);});
   return h2cP;
@@ -1694,8 +1836,16 @@ async function sheetToBlob(html,land){
   host.innerHTML=`<div class="psheet${land?' land':''}">${html}</div>`;
   document.body.appendChild(host);
   try{
-    const cv=await html2canvas(host,{scale:2,backgroundColor:cream,logging:false});
-    return await new Promise(r=>cv.toBlob(r,'image/png'));
+    /* 실측도 그림 속은 비워 두고 베낀 뒤에 다시 채운다 — 도구가 그림 속 선 · 글자마다 스타일 수백 가지를 베껴 폰에서 몇 초씩 굳었다.
+       물려받는 글자 모양은 맨 바깥 svg 에 남는다. 단, 그림 속을 직접 겨누는 스타일 규칙(.ms-svg line 같은)을 새로 만들면 저장한 그림에는 안 나온다 */
+    const figs=[...host.querySelectorAll('.ems svg')].map(s=>{const h=s.innerHTML;s.innerHTML='';return h;});
+    /* 그릴 종이만 베낀다 — 빼지 않으면 장마다 앱 화면 전체를 베낀다 */
+    const cv=await html2canvas(host,{scale:2,backgroundColor:cream,logging:false,ignoreElements:e=>e.parentNode===document.body&&e!==host,
+      onclone:d=>d.querySelectorAll('.ems svg').forEach((s,i)=>{s.innerHTML=figs[i];})});
+    const b=await new Promise(r=>cv.toBlob(r,'image/png'));
+    cv.width=cv.height=0;   /* 다 쓴 그림판은 바로 비운다 — 장마다 14MB씩 쌓이고, 아이폰은 그림판 메모리에 한도가 있다 */
+    if(!b)throw new Error('그림 없음');   /* 빼고 보내면 한 장이 빠진 문서가 나간다 */
+    return b;
   } finally { host.remove(); }
 }
 /* 앱이 만드는 문서 파일(PDF · 이미지 · 엑셀 · 워드)의 이름 — 예: 현장이름 견적서(2026.12.27). 날짜는 파일을 만드는 날 (2026-12-26 사장님) */
@@ -1714,7 +1864,7 @@ async function shareBlobFiles(blobs,title,name){
     const a=document.createElement('a');a.href=url;a.download=files[i].name;
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),5000);
-    if(i<files.length-1)await new Promise(r=>setTimeout(r,600));
+    if(i<files.length-1)await new Promise(r=>setTimeout(r,/Chrome\//.test(navigator.userAgent)?200:600));   /* 크롬 · 엣지는 1초에 10개까지만 받아 준다(더 빠르면 몇 장이 말없이 빠진다) — 그 절반 빠르기. 다른 브라우저는 재 보지 않아 그대로 */
   }
   toast(files.length>1?`${files.length}장 이미지로 저장했습니다 — 카톡에 첨부해 보내세요`:'이미지로 저장했습니다 — 카톡에 첨부해 보내세요');
 }
@@ -1744,7 +1894,15 @@ function showCopyModal(t,label){
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   ov.querySelector('#ccClose').onclick=close;
 }
-function toast(msg,ms){const d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(()=>d.remove(),ms||1600);}
+/* 자리는 '보이는 화면' 기준 — 내용이 화면보다 넓은 휴대폰(크롬)에서는 bottom 이 보이는 곳보다 아래로 가 안내 글이 안 보인다. innerHeight 는 안 쓴다(아이폰은 확대하면 같이 준다) */
+function toast(msg,ms){const d=document.createElement('div'),v=window.visualViewport||{offsetTop:0,offsetLeft:0,width:innerWidth,height:innerHeight};d.className='toast no-print';d.textContent=msg;d.style.cssText=`position:fixed;top:${v.offsetTop+v.height-26}px;left:${v.offsetLeft+v.width/2}px;`+'transform:translate(-50%,-100%);background:var(--primary);color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(()=>d.remove(),ms||1600);return d;}
+/* 묻지 않고 지우는 × — 잘못 눌렀으면 알림의 「되돌리기」로 그 줄만 제자리에 도로 넣는다. 누를 때 지금 장부에서 목록을 다시 찾으므로 그사이 적은 것 · 다른 기기에서 받은 것은 그대로다 */
+function delRow(list,id,kind,label){
+  const pid=proj().id,now=()=>{const p=DB.projects.find(x=>x.id===pid);return p&&list(p);},a=now()||[],i=a.findIndex(x=>x.id===id);if(i<0)return;
+  const [x]=a.splice(i,1),t=label(x)||'빈 줄';save();render();if(readOnly)return;   /* 저장되지 않는 창이다 — 그 알림이 떠 있게 둔다 */
+  const d=toast(`'${t.length>20?t.slice(0,20)+'…':t}' ${kind} 삭제했습니다`,7000),b=document.createElement('button');b.textContent='되돌리기';d.append(b);
+  b.onclick=()=>{d.remove();const a=now();if(!a)return toast('되돌릴 자리가 다른 기기에서 지워졌습니다',2600);if(!a.some(y=>y.id===id)){a.splice(i,0,x);save();}render();};
+}
 /* 브라우저는 저장되는 PDF 의 이름을 문서 제목에서 가져온다. 이름 끝에 .pdf 까지 넣어 준다 — 맥에서는 .pdf 가 빠지면 파일을 못 알아본다(2026-12-26 사장님) */
 function printAs(name,after){
   document.title=name+'.pdf';
@@ -1783,28 +1941,38 @@ function showPreview(title,html,land,name){
   ov.querySelector('#pvClose').onclick=close;
   ov.querySelector('#pvPrint').onclick=()=>openPrint(joined,land,docName(title,name));
   /* 미리보기 열릴 때 페이지별 이미지를 미리 생성 — 버튼은 누른 즉시 공유(권한 만료 방지) */
-  let sheetBlobs=null;
-  const genBlobs=()=>(async()=>{const out=[];for(const pg of pages){out.push(await sheetToBlob(pg,land));}return out;})()
-    .then(bs=>{sheetBlobs=bs;return bs;}).catch(()=>null);
-  let blobP=genBlobs();
+  let sheetBlobs=null,blobP=null;
+  const make=async()=>{await loadH2C();const paper=DB.edPaper,out=[];   /* 바탕은 도구를 받은 뒤에 읽는다 — 받는 사이 바꿨다가 되돌리면 첫 장만 다른 바탕이 된다 */
+    for(const pg of pages){
+      if(!ov.isConnected&&!shBtn.disabled)return null;   /* 창을 닫으면 그만 만든다 */
+      out.push(await sheetToBlob(pg,land));
+      if(DB.edPaper!==paper)return make();   /* 그사이 바탕을 바꿨으면 처음부터 — 두 바탕이 섞여 나가지 않게 */
+    }
+    return sheetBlobs=out;};
+  const genBlobs=()=>blobP=blobP||make().catch(()=>null).finally(()=>{blobP=null;});   /* 한 번에 하나만 · 실패하면 다음에 누를 때 다시 */
+  /* 미리 만들기는 공유 권한이 곧 만료되는 휴대폰에서 20장까지만 — 컴퓨터와 긴 문서는 누를 때 만든다(미리 만들면 65장에 메모리 800MB).
+     그래도 그리는 도구는 열 때 받아 둔다 — 연 뒤에 인터넷이 끊겨도 저장되게 */
+  const pre=()=>{if(canShare()&&pages.length<=20)genBlobs();else loadH2C().catch(()=>{});};
   const pp=ov.querySelector('#pvPaper');
   if(pp)pp.onclick=()=>{ /* 흰색 ↔ 아이보리 — 미리보기·인쇄·이미지 모두 즉시 반영. 기본은 흰색 */
     DB.edPaper=DB.edPaper==='ivory'?'white':'ivory';save();syncEdPaper();
     pp.textContent='바탕 '+(DB.edPaper==='ivory'?'아이보리':'흰색');
-    sheetBlobs=null;blobP=genBlobs();
+    sheetBlobs=null;pre();
+    if(!shBtn.disabled)shBtn.innerHTML=shOrig;   /* '준비 완료'는 옛 바탕 그림 얘기다 */
   };
   const shBtn=ov.querySelector('#pvShare');
   const shOrig=shBtn.innerHTML;
+  pre();
   shBtn.onclick=async()=>{
     if(sheetBlobs){ shareBlobFiles(sheetBlobs,title,name); return; }
     shBtn.disabled=true; shBtn.textContent='이미지 준비 중…';
-    const bs=await blobP;
+    const bs=await genBlobs();
     shBtn.disabled=false;
     if(!bs){ shBtn.innerHTML=shOrig; toast('이미지 생성 실패 — 인터넷 연결을 확인해 주세요'); return; }
     if(canShare()){ shBtn.textContent='✅ 준비 완료 — 눌러서 보내기'; }
     else { shBtn.innerHTML=shOrig; shareBlobFiles(bs,title,name); }
   };
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  ov._esc=close;
 }
 
 const emptyB=(t,a)=>`<div class="empty">${svg(IC.box)}<div>${t}</div>${a?`<div style="margin-top:14px">${a}</div>`:''}</div>`;
@@ -1853,12 +2021,15 @@ function vSchedule(c){
     lo=lo||`${base}-01`; hi=hi||dkey(new Date(by,bm,0)); }
   /* 공정이 하나도 없으면 달력으로 연다. 한 번이라도 직접 고르면 그 선택을 따른다. */
   const view=state.schedView||(p.schedule.length?'timeline':'calendar');
+  const live=!isArchived(p)&&lo<=today&&today<=hi;   /* 공사 중 — 타임라인은 오늘부터, 달력은 이번 달로 연다. 늘 착공일 쪽에서 열려 볼 때마다 오늘까지 밀어야 했다 */
   /* 달력은 공사기간이 아니라 '한 달 전체'를 그린다 — 기간 밖 날짜에도 공정을 넣을 수 있어야 하니까 */
-  const mk=state.calMonth||(p.info.start||today).slice(0,7);
+  const mk=state.calMonth||c.querySelector('.cal')&&state.calSeen?.[p.id]||(live?today:p.info.start||today).slice(0,7);state.calSeen={[p.id]:mk};   /* 달력이 떠 있는 동안은 보던 달 그대로(공정을 넣거나 날이 바뀌어 공사 중이 되거나 아니게 되어도) — 새로 열 때만 정한다 */
   const dues=siteSummary(p,today).ord.dated;   /* 발주서 납기(9.27.0) — 간트 맨 아래 줄과 달력에 ◆ */
   const scBody = view==='calendar' ? calMarkup(p,mk,today,dues) : ganttMarkup(p,lo,hi,today,dues);
   const scN=p.schedule.length, scDone=p.schedule.filter(s=>s.status==='완료').length, scProg=p.schedule.filter(s=>s.status==='진행중').length;
   const todos=p.todos||[];
+  /* 할 일 적는 줄은 다시 그려도 그대로 — 하나를 넣고 이어 적거나, 달력을 넘기거나, 다른 기기 것이 들어올 때마다 적던 글 · 고른 날짜 · 커서가 사라졌다. 다른 현장이 그려질 때는 옮기지 않는다(그 현장으로 들어간다) */
+  const kept=[...c.querySelectorAll('#todoInput,#todoDate,#todoTrade')].filter(x=>x.parentNode.dataset.p===p.id),typing=document.activeElement===kept[0];
   c.innerHTML=`${subtabs}
   <div class="calbar">
     <div>
@@ -1878,20 +2049,22 @@ function vSchedule(c){
     <button class="btn no-print" id="noticeBtn">${svg(IC.share)}공사 안내문</button>
     <button class="btn no-print" id="printSched">${svg(IC.print)}일정표 PDF</button>
   </div>
-  ${view==='calendar'?`<div class="tip">💡 <b>빈 날짜를 누르면</b> 공정을 바로 추가합니다 · <b>공정을 끌어다 놓으면</b> 날짜가 옮겨집니다(기간 유지) · <b>×</b>를 누르면 삭제, 이름을 누르면 수정됩니다.${dues.length?' · <b>◆</b>는 발주 납기 — 누르면 그 발주서로 갑니다.':''}</div>`:''}
+  ${view==='calendar'?`<div class="tip">💡 <b>빈 날짜를 누르면</b> 공정을 바로 추가합니다 · <b>공정을 ${IS_TOUCH?'길게 눌러 ':''}끌어다 놓으면</b> 날짜가 옮겨집니다(기간 유지) · <b>×</b>를 누르면 삭제, 이름을 누르면 수정됩니다.${dues.length?' · <b>◆</b>는 발주 납기 — 누르면 그 발주서로 갑니다.':''}</div>`:''}
   ${scBody}
   ${view==='timeline'?`<div class="glegend"><span class="lg"><i class="gsw dash"></i>예정</span><span class="lg"><i class="gsw fill"></i>진행중</span><span class="lg"><i class="gsw done"></i>완료</span><span class="lg"><i class="gsw wknd"></i>주말·공휴일</span><span class="lg"><i class="gsw tdy"></i>오늘</span>${dues.length?'<span class="lg"><b style="color:var(--warn)">◆</b>발주 납기 (누르면 발주서로)</span>':''}</div>`:''}
   <div class="todos">
     <div class="card"><div class="card-h"><span class="ct">해야할 일</span><span class="cs">${todos.filter(t=>!t.done).length}개</span></div>
       <div class="pad" style="padding-top:8px">
         <div class="todo-list">${todos.filter(t=>!t.done).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')).map(todoHtml).join('')||`<div class="sub" style="padding:10px">할 일이 없습니다.</div>`}</div>
-        <div class="addbar"><input class="grow" id="todoInput" placeholder="새 항목 (예: 거실 콘센트 위치 확인)">
+        <div class="addbar" data-p="${p.id}"><input class="grow" id="todoInput" placeholder="새 항목 (예: 거실 콘센트 위치 확인)">
           <input type="date" id="todoDate" value="${todayStr()}" style="width:135px" title="할 일 날짜 — 어제·오늘 것은 홈에도 표시됩니다">
           <input id="todoTrade" list="dl-trades" placeholder="공정" style="width:110px"><button class="btn green" id="todoAdd">추가</button></div>
       </div></div>
     <div class="card"><div class="card-h"><span class="ct">완료된 일</span><span class="cs">${todos.filter(t=>t.done).length}개</span></div>
       <div class="pad" style="padding-top:8px"><div class="todo-list">${todos.filter(t=>t.done).map(todoHtml).join('')||`<div class="sub" style="padding:10px">완료된 항목이 없습니다.</div>`}</div></div></div>
   </div>`;
+  /* 오늘이 화면 밖일 때만 — 이틀 앞부터 보이게 */
+  const g=c.querySelector('.gwrap'),td=live&&g&&g.querySelector('.gdcell.gtd');if(td&&td.getBoundingClientRect().right>g.getBoundingClientRect().right)g.scrollLeft=td.offsetLeft-2*td.offsetWidth;
   document.getElementById('printSched').onclick=printSchedule;
   document.getElementById('noticeBtn').onclick=openNotice;
   c.querySelectorAll('[data-qadd]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-e-type]'))return;openQuickPhase(el.dataset.qadd);});
@@ -1902,10 +2075,13 @@ function vSchedule(c){
    const nx=document.getElementById('calNext');if(nx)nx.onclick=()=>{state.calMonth=shiftMonth(mk,1);render();};
    const td=document.getElementById('calToday');if(td)td.onclick=()=>{state.calMonth=today.slice(0,7);render();};}
   const ti=document.getElementById('todoInput'),tt=document.getElementById('todoTrade'),tdd=document.getElementById('todoDate');
-  const addTodo=()=>{if(!ti.value.trim())return;p.todos=p.todos||[];const tr=tt.value.trim();addTrade(tr);p.todos.push({id:uid(),text:ti.value.trim(),done:false,trade:tr,tag:'현장',author:p.info.manager||'',date:tdd.value||todayStr()});save();render();};
-  document.getElementById('todoAdd').onclick=addTodo; ti.onkeydown=e=>{if(e.key==='Enter')addTodo();};
+  kept.forEach(x=>{if(x.type!=='date'||x.value!==x.defaultValue)document.getElementById(x.id).value=x.value;});   /* 고르지 않은 날짜는 두지 않는다 — 밤새 켜 둔 화면에서 어제가 이어진다 */
+  if(typing&&!IS_TOUCH)ti.focus({preventScroll:true});   /* 커서만 두고 위를 보던 화면이 튀지 않게 */
+  const addTodo=e=>{if(!ti.value.trim())return;p.todos=p.todos||[];const tr=tt.value.trim();addTrade(tr);p.todos.push({id:uid(),text:ti.value.trim(),done:false,trade:tr,tag:'현장',author:p.info.manager||'',date:tdd.value||todayStr()});ti.value='';save();render();
+    if(e.key||!IS_TOUCH){const n=document.getElementById('todoInput');n.focus();n.scrollIntoView({block:'nearest'});}};   /* 휴대폰에서 단추로 넣을 때는 커서를 두지 않는다(자판이 올라온다) */
+  document.getElementById('todoAdd').onclick=addTodo; ti.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)addTodo(e);};   /* 맥은 한글이 굳기 전에 엔터가 한 번 먼저 온다 — 그때 넣으면 굳은 글자가 새 칸에 또 들어가 두 번 적힌다 */
   c.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>{const t=p.todos.find(x=>x.id===b.dataset.todo);t.done=!t.done;save();render();});
-  c.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{p.todos=p.todos.filter(x=>x.id!==b.dataset.todoDel);save();render();});
+  c.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>delRow(p=>p.todos,b.dataset.todoDel,'할 일을',t=>t.text));
   wire(c);
   wireCalChips(c);
   /* 납기 ◆ → 그 발주서로. 달력 칸의 「눌러서 공정 추가」로 번지지 않게 막는다 */
@@ -1930,7 +2106,7 @@ function ganttMarkup(p,lo,hi,today,dues){
   // 월 헤더 구간
   const months=[]; days.forEach(d=>{const my=d.getFullYear()+'-'+d.getMonth(); const last=months[months.length-1];
     if(last&&last.my===my)last.span++; else months.push({my,span:1,label:(d.getMonth()+1)+'월'});});
-  const monthRow=months.map(mo=>`<div class="gmo" style="width:calc(var(--cw) * ${mo.span})">${mo.label}</div>`).join('');
+  const monthRow=months.map(mo=>`<div class="gmo" style="width:calc(var(--cw) * ${mo.span});justify-content:flex-start"><span style="position:sticky;left:156px;padding:0 8px">${mo.label}</span></div>`).join('');
   const dcell=(d,head)=>{const dow=d.getDay(),k=dkey(d),we=dow===0||dow===6||!!HOLIDAYS[k],td=k===today;
     return head
       ? `<div class="gcell gdcell ${we?'we':''} ${td?'gtd':''}"><span class="gdn ${dow===0?'s0':''} ${dow===6?'s6':''}">${d.getDate()}</span><span class="gdw">${dows[dow]}</span></div>`
@@ -1999,16 +2175,17 @@ document.addEventListener('click',e=>{if(calDragEndAt&&Date.now()-calDragEndAt<3
 function wireCalChips(c){
   c.querySelectorAll('[data-schdel]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
-    const p=proj(), s=p.schedule.find(x=>x.id===b.dataset.schdel); if(!s)return;
     /* 사장님 12-23: 묻지 않고 바로 삭제. 잘못 눌렀을 때 무엇이 지워졌는지 알도록 알림에 이름을 넣는다 */
-    p.schedule=p.schedule.filter(x=>x.id!==b.dataset.schdel); save(); render(); toast(`'${s.phase}' 공정을 삭제했습니다`,2600);});
+    delRow(p=>p.schedule,b.dataset.schdel,'공정을',s=>s.phase);});
   const cal=c.querySelector('.cal'); if(!cal)return;
   const dateAt=(x,y)=>{const el=document.elementFromPoint(x,y);const cell=el&&el.closest('.cell');return cell?cell.dataset.qadd:null;};
   let st=null;
   const clearMark=()=>cal.querySelectorAll('.cell.dropto').forEach(el=>el.classList.remove('dropto'));
   const onMove=e=>{
     if(!st)return;
-    if(!st.moved){ if(Math.abs(e.clientX-st.x)<6&&Math.abs(e.clientY-st.y)<6)return;
+    if(!e.isPrimary)return onUp({type:'pointercancel'});   /* 다른 손가락 — 두 손가락으로 벌리거나, 얹어 둔 손가락 옆을 누른 것이다 */
+    if(!st.moved){ const far=st.ready&&e.pointerType!=='mouse'?24:6;if(Math.abs(e.clientX-st.x)<far&&Math.abs(e.clientY-st.y)<far)return;   /* 길게 누르다 손끝이 조금 밀린 것은 옮기는 것이 아니다(칸 반쪽) */
+      if(!st.ready)return onUp(e);   /* 화면을 넘기는 손짓 */
       st.moved=true; st.ch.classList.add('dragging'); document.body.classList.add('cal-dragging'); }
     e.preventDefault(); clearMark();
     const k=dateAt(e.clientX,e.clientY);
@@ -2020,7 +2197,7 @@ function wireCalChips(c){
     clearMark(); document.body.classList.remove('cal-dragging');
     const s0=st; st=null; if(!s0)return;
     s0.ch.classList.remove('dragging');
-    if(!s0.moved)return;                       /* 안 움직였으면 평소대로 클릭(수정) */
+    if(!s0.moved||e.type==='pointercancel')return;   /* 안 움직였으면 평소대로 클릭(수정). 끌다 끊겼으면(전화 · 알림) 안 옮긴다 */
     calDragEndAt=Date.now();
     const to=dateAt(e.clientX,e.clientY);
     if(!to||to===s0.from)return;
@@ -2032,10 +2209,13 @@ function wireCalChips(c){
     ch.addEventListener('pointerdown',e=>{
       if(e.pointerType==='mouse'&&e.button!==0)return;
       if(e.target.closest('[data-schdel]'))return;
-      st={ch,sid:ch.dataset.sid,from:ch.dataset.day,x:e.clientX,y:e.clientY,moved:false};
+      const s1=st={ch,sid:ch.dataset.sid,from:ch.dataset.day,x:e.clientX,y:e.clientY,moved:false,ready:e.pointerType==='mouse'};
+      /* 손가락은 0.5초 누르고 있어야 끌린다 — 달력을 넘기려고 공정 위를 쓸면 날짜가 바뀌어 저장됐다 */
+      if(!s1.ready)setTimeout(()=>{if(st===s1){s1.ready=true;ch.classList.add('dragging');}},500);
       document.addEventListener('pointermove',onMove,{passive:false});
       document.addEventListener('pointerup',onUp);
-      document.addEventListener('pointercancel',onUp);});});
+      document.addEventListener('pointercancel',onUp);});
+    ch.addEventListener('touchmove',e=>{if(st&&st.ready)e.preventDefault();},{passive:false});});
 }
 /* ── 달력 날짜 클릭 → 빠른 공정 추가. 기본 공정은 원터치, 직접 입력도 가능 ── */
 function openQuickPhase(dateK){
@@ -2055,16 +2235,17 @@ function openQuickPhase(dateK){
     <div class="modal-foot"><span></span><div class="right"><button class="btn green" id="qpClose">완료</button></div></div></div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,close,'#qpCustom');
   ov.querySelector('#qpClose').onclick=close;
   const log=ov.querySelector('#qpLog');const added=[];
   const addPhase=name=>{name=(name||'').trim();if(!name)return;
     const end=ov.querySelector('#qpEnd').value;
+    if(end&&end<dateK){alert(`종료일(${fdateF(end)})이 시작하는 날(${fdateF(dateK)})보다 앞입니다. 날짜를 확인해 주세요.`);return 1;}   /* 말없이 하루짜리로 들어갔다. 1 = 안 넣음 */
     /* 누를 때마다 창을 연 현장을 id로 다시 찾는다 — 열린 사이 받은 최신본이면 p는 옛 자료, 지워졌으면 이 공정은 사본으로 */
     const cur=DB.projects.find(x=>x.id===p.id);
     if(cur&&cur!==p){p=cur;db0=DB;}
-    p.schedule.push({id:uid(),phase:name,start:dateK,end:(end&&end>=dateK)?end:dateK,status:'예정',note:''});
+    p.schedule.push({id:uid(),phase:name,start:dateK,end:end||dateK,status:'예정',note:''});
     if(!cur){keepLostInput(db0);close();render();return;}
     addTrade(name);added.push(name);
     log.textContent='✓ 추가됨: '+added.join(', ');
@@ -2072,8 +2253,8 @@ function openQuickPhase(dateK){
   const wireChips=()=>{ov.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>addPhase(b.dataset.qp));};
   wireChips();
   const ci=ov.querySelector('#qpCustom');
-  ov.querySelector('#qpAddCustom').onclick=()=>{addPhase(ci.value);ci.value='';ci.focus();};
-  ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPhase(ci.value);ci.value='';}};
+  ov.querySelector('#qpAddCustom').onclick=()=>{if(!addPhase(ci.value))ci.value='';ci.focus();};
+  ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!addPhase(ci.value))ci.value='';}};
   ov.querySelector('#qpManage').onclick=()=>openTradesEditor(()=>{ov.querySelector('#qpChips').innerHTML=chipsHtml();wireChips();});
 }
 /* 기본 공정 목록 편집 — 이름 수정·삭제·추가 */
@@ -2092,8 +2273,8 @@ function openTradesEditor(onDone){
     <div class="modal-foot"><span></span><div class="right"><button class="btn green" id="trClose">완료</button></div></div></div>`;
   document.body.appendChild(ov);
   const done=()=>{ov.remove();onDone&&onDone();};
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)done();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){done();document.removeEventListener('keydown',k);}});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,done,'#trNew');
   ov.querySelector('#trClose').onclick=done;
   const wireList=()=>{
     ov.querySelectorAll('[data-tr]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.tr,v=inp.value.trim();
@@ -2105,7 +2286,7 @@ function openTradesEditor(onDone){
   const nv=ov.querySelector('#trNew');
   const addNew=()=>{const v=nv.value.trim();if(!v)return;if(!DB.trades.includes(v))DB.trades.push(v);save();refreshTrades();nv.value='';redraw();};
   ov.querySelector('#trAdd').onclick=addNew;
-  nv.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addNew();}};
+  nv.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addNew();}};
 }
 function todoHtml(t){return`<div class="todo ${t.done?'done':''}">
   <div class="cb" data-todo="${t.id}">${t.done?svg(IC.check):''}</div>
@@ -2127,7 +2308,8 @@ function printSchedule(){
   if(!start||!end){showPreview('공사 일정표','<div style="padding:40px;text-align:center;color:#888">공사 기간과 공정을 먼저 입력하세요.</div>',true);return;}
   if(end<start){const t=start;start=end;end=t;}   /* 그래도 뒤집혀 있으면 바로잡는다 */
   const days=[]; let cur=new Date(start); const endD=new Date(end); let g=0;
-  while(cur<=endD&&g++<200){days.push(new Date(cur));cur.setDate(cur.getDate()+1);}
+  while(cur<=endD&&g++<400){days.push(new Date(cur));cur.setDate(cur.getDate()+1);}
+  if(cur<=endD)toast('공사가 400일을 넘어 뒤쪽은 종이에 안 나옵니다 — 날짜(해)가 맞는지 확인해 주세요',5000);
   const n=days.length;
   const dows=['일','월','화','수','목','금','토'];
   const isWe=d=>{const dow=d.getDay();return dow===0||dow===6||!!HOLIDAYS[dkey(d)];};
@@ -2144,7 +2326,8 @@ function printSchedule(){
   const months=[]; days.forEach(d=>{const my=d.getFullYear()+'-'+d.getMonth(); const last=months[months.length-1];
     if(last&&last.my===my)last.span++; else months.push({my,span:1,y:d.getFullYear()+'. ',m:(d.getMonth()+1)+'월'});});
   const monthTh=months.map(mo=>{const w=mo.span*cw;return`<th class="edg-mo" colspan="${mo.span}">${w>58?mo.y+mo.m:w>16?`<span class="s">${mo.m}</span>`:''}</th>`;}).join('');
-  const dateTh=days.map(d=>{const dow=d.getDay(),we=isWe(d);
+  const dateTh=days.map((d,i)=>{const dow=d.getDay(),we=isWe(d);
+    if(n>200){const w=Math.min(n-i,(8-dow)%7||7);return i&&dow!==1?'':`<th class="edg-dt" colspan="${w}">${w*cw<10?'':d.getDate()}</th>`;}   /* 200일을 넘으면 하루 칸이 4px 라 숫자가 안 들어간다 — 월요일마다 하나 */
     return`<th class="edg-dt${dow===0?' sun':dow===6?' sat':''}${we?' we':''}">${d.getDate()}<span class="dw">${dows[dow]}</span></th>`;}).join('');
   /* 공정 막대 행 — 하루씩 어떤 상태인지 보고, 같은 상태가 이어지면 한 막대로 잇는다.
      막대에는 글씨를 넣지 않는다(2026-12-26 사장님) — 칸이 좁으면 잘리고, 공종 이름은 왼쪽에 크게 있다. */
@@ -2276,7 +2459,7 @@ function vMaterials(c){
   if(toDB)toDB.onclick=()=>saveMaterialsToPriceDB(p.materials);
   c.querySelectorAll('[data-matdb]').forEach(b=>b.onclick=()=>
     saveMaterialsToPriceDB(p.materials.filter(m=>m.group===b.dataset.matdb)));
-  const rn=c.querySelector('#rvtNow');if(rn)rn.onclick=async()=>{rn.disabled=true;const ch=await rvtSyncOnLoad(true);render();if(!ch)toast('레빗에서 새로 보낸 자료가 없습니다');};
+  const rn=c.querySelector('#rvtNow');if(rn)rn.onclick=async()=>{rn.disabled=true;const ch=await rvtSyncOnLoad(true);render();if(!ch)toast(rvtDue?'레빗 자료를 받지 못했습니다 · 잠시 뒤 다시 눌러 주세요':'레빗에서 새로 보낸 자료가 없습니다');};
   const rl=c.querySelector('#rvtLink');if(rl)rl.onclick=()=>{const pend=rvtPending(p);if(pend)rvtLinkDialog(p,pend);};
   c.querySelector('#specbookBtn').onclick=openSpecbook;
   wire(c);
@@ -2458,7 +2641,7 @@ function openSpecCopy(hereId){
     const sel=$('#sbcOther');if(sel)sel.onchange=()=>{otherId=sel.value;if(mode==='get')drawGroups();else upd();};   /* 보내기의 그룹은 이 현장 것 — 다시 그리지 않아 뺀 체크가 남는다 */
     if(none){src=null;groups=[];upd();}else drawGroups();
   };
-  $('#sbcCancel').onclick=close;ov.onkeydown=e=>{if(e.key==='Escape')close();};
+  $('#sbcCancel').onclick=close;ov._esc=close;
   $('#sbcGo').onclick=async e=>{
     const b=e.currentTarget;if(b.disabled)return;
     if(!syncReady||syncBlocked){toast('저장 상태를 먼저 확인해 주세요. 복사를 진행하지 않았습니다.',3500);return;}
@@ -2468,7 +2651,7 @@ function openSpecCopy(hereId){
     b.disabled=true;close();
     const n=res.added+res.merged;
     if(!n){toast(res.skipped?`새로 더할 품목이 없습니다 — ${res.skipped}개 모두 「${nm(to)}」 스펙북에 이미 있습니다.`:'복사할 품목이 없습니다.',4500);return;}
-    if(mode==='send'){seeProj(to.id);state.calMonth=(to.info.start||'2026-07').slice(0,7);}
+    if(mode==='send')seeProj(to.id);
     const saved=await save();render();
     toast((mode==='send'?`「${nm(to)}」 스펙북에 ${n}개를 보냈습니다`:`「${nm(from)}」에서 ${n}개를 가져왔습니다`)
       +(res.skipped?` · 이미 있는 ${res.skipped}개는 건너뜀`:'')+(saved?'':' · 저장 오류 — 저장을 다시 눌러 주세요'),4500);
@@ -2480,7 +2663,7 @@ function openSpecCopy(hereId){
 function nextPO(p){
   const nums=p.orders.map(o=>{const m=/PO-\d+-(\d+)/.exec(o.po||'');return m?+m[1]:0;});
   const n=(nums.length?Math.max(...nums):0)+1;
-  const yr=(p.info.start||'2026').slice(0,4);
+  const yr=(p.info.start||todayStr()).slice(0,4);
   return `PO-${yr}-${String(n).padStart(3,'0')}`;
 }
 function vOrders(c,inSite){
@@ -2509,7 +2692,7 @@ function vOrders(c,inSite){
   <div class="vhead"><div><div class="t">자재 발주${inSite?` <span class="sub" style="font-size:12px">— ${esc(p.info.name)}</span>`:''}</div><div class="d">발주서 단위로 품목을 표에 입력합니다. 셀을 눌러 바로 수정하고, 목자재처럼 품목이 많으면 <b>품목 행 추가</b>로 계속 늘리세요.</div></div><div class="spacer"></div>${seg}
     <button class="btn green" id="newPOBtn">${svg(IC.plus)}새 발주서</button></div>
   ${pos.length?pos.map(po=>orderCard(p,po)).join(''):`<div class="card">${emptyB('등록된 발주서가 없습니다.','<button class="btn green" id="newPOBtn2">'+svg(IC.plus)+'새 발주서</button>')}</div>`}`;
-  const mk=()=>{const po=nextPO(p);p.orders.push({id:uid(),po,supplier:'',item:'',spec:'',qty:'',unit:'',price:'',orderDate:todayStr(),dueDate:'',status:'발주전'});save();render();};
+  const mk=()=>{const po=nextPO(p);p.orders.push({id:uid(),po,supplier:'',item:'',spec:'',qty:'',unit:'',price:'',orderDate:todayStr(),dueDate:'',status:'발주전'});save();state.ordFocus=po;render();};   /* 새 발주서는 맨 아래에 생긴다 — 그리로 데려가지 않으면 안 눌린 줄 알고 빈 발주서를 또 만든다 */
   document.getElementById('newPOBtn')?.addEventListener('click',mk);
   document.getElementById('newPOBtn2')?.addEventListener('click',mk);
   c.querySelectorAll('[data-oscope]').forEach(b=>b.onclick=()=>{state.ordScope=b.dataset.oscope;render();});
@@ -2596,7 +2779,7 @@ function wireOrders(c,p){
   c.querySelectorAll('[data-delrow]').forEach(b=>b.onclick=()=>{
     /* 재렌더 후 스크롤 복원 — 패드에서 행 삭제 시 화면이 아래로 튀는 문제 방지 */
     const y=window.scrollY;
-    p.orders=p.orders.filter(o=>o.id!==b.dataset.delrow);save();render();
+    delRow(p=>p.orders,b.dataset.delrow,'발주 품목을',o=>o.item);
     requestAnimationFrame(()=>window.scrollTo(0,y));
   });
   c.querySelectorAll('[data-del-po]').forEach(b=>b.onclick=()=>{if(confirm('이 발주서를 삭제할까요?')){p.orders=p.orders.filter(o=>o.po!==b.dataset.delPo);save();render();}});
@@ -3344,6 +3527,7 @@ function openMeasureEditor(pid,room,baseUpd,dirty){
   };
   function onKey(e){
     if(!document.body.contains(ov)) return document.removeEventListener('keydown',onKey);
+    if(document.getElementById('loginOv')) return;   /* 로그인 창이 덮고 있다 — 거기서 친 숫자 · Enter 가 안 보이는 벽 길이를 바꾼다 */
     if((e.metaKey||e.ctrlKey)&&/^[zy]$/i.test(e.key)&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){ e.preventDefault(); if(/y/i.test(e.key)||e.shiftKey) doRedo(); else doUndo(); return; }   /* ⌘Z 되돌리기, ⇧⌘Z·Ctrl+Y 다시 하기 — 글 칸 안에서는 글자 되돌리기 그대로 */
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||tab!=='walls') return;
     if(/^[0-9]$/.test(e.key)){ if(buf.length<7) buf+=e.key; draw(); e.preventDefault(); }
@@ -3739,15 +3923,16 @@ function openWorkerCheck(date){
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   ov.querySelector('#wcDone').onclick=close;
   ov.querySelector('#wcNew').onclick=()=>{ov.remove();openForm('workers',null,{date});};
+  const gone={};   /* 뺐다가 다시 누르면 적어 둔 경비 · 단가 · 비고까지 그대로 */
   const wireList=()=>ov.querySelectorAll('[data-wname]').forEach(b=>b.onclick=()=>{
     const nm=b.dataset.wname;
     /* 누를 때마다 창을 연 현장을 id로 다시 찾는다 — 열린 사이 받은 최신본이면 p는 옛 자료, 지워졌으면 이 체크는 사본으로 */
     const cur=DB.projects.find(x=>x.id===p.id);
     if(cur&&cur!==p){p=cur;db0=DB;p.workers=p.workers||[];}
     const ex=p.workers.find(w=>w.date===date&&w.name===nm);
-    if(ex)p.workers=p.workers.filter(w=>w.id!==ex.id);
+    if(ex){p.workers=p.workers.filter(w=>w.id!==ex.id);gone[nm]=ex;}
     else{const u=uniq().find(x=>x.name===nm)||{};
-      const nw={id:uid(),date,name:nm,trade:u.trade||'',labor:u.labor||'',expense:'',ssn:u.ssn||'',phone:u.phone||'',bank:u.bank||'',account:u.account||'',address:u.address||'',memo:''};
+      const nw=gone[nm]||{id:uid(),date,name:nm,trade:u.trade||'',labor:u.labor||'',expense:'',ssn:u.ssn||'',phone:u.phone||'',bank:u.bank||'',account:u.account||'',address:u.address||'',memo:''};
       p.workers.push(nw);if(cur)upsertWorkerDB(nw);}
     if(!cur){keepLostInput(db0);close();return;}
     save();ov.querySelector('#wcList').innerHTML=build();wireList();
@@ -3772,8 +3957,8 @@ function laborMonthData(p,ym){
 function vLabor(body,p){
   p.workers=p.workers||[];
   const months=[...new Set(p.workers.map(w=>(w.date||'').slice(0,7)))].filter(Boolean).sort();
-  const ym=state.laborMonth||months[months.length-1]||todayStr().slice(0,7);
-  state.laborMonth=ym;
+  const ym=state.laborMonth||state.laborSeen?.[p.id]||months[months.length-1]||todayStr().slice(0,7);
+  state.laborSeen={[p.id]:ym};   /* 고르지 않고 보기만 한 달은 이 현장에서만 잇는다 — 다른 현장까지 잇는 것은 고른 달(laborMonth)뿐 */
   const[Y,M]=ym.split('-').map(Number);
   const{rows,people,tot}=laborMonthData(p,ym);
   const trs=people.map(o=>`<tr>
@@ -3820,7 +4005,8 @@ function vLabor(body,p){
   body.querySelector('#lbPrev').onclick=()=>{state.laborMonth=shiftMonth(ym,-1);render();};
   body.querySelector('#lbNext').onclick=()=>{state.laborMonth=shiftMonth(ym,1);render();};
   body.querySelectorAll('[data-lbym]').forEach(b=>b.onclick=()=>{state.laborMonth=b.dataset.lbym;render();});
-  body.querySelector('#lbAdd').onclick=()=>openForm('workers',null,{date:ym===todayStr().slice(0,7)?todayStr():ym+'-01'});
+  /* 달을 고르지 않았으면 오늘 — 달이 막 바뀐 날에는 기록이 있는 지난달이 열려, 새해 첫 출력이 12월 1일로 들어갔다. 끝난 현장은 보던 달 */
+  body.querySelector('#lbAdd').onclick=()=>openForm('workers',null,{date:ym===todayStr().slice(0,7)||!state.laborMonth&&!isArchived(p)?todayStr():ym+'-01'});
   body.querySelector('#lbXls').onclick=()=>exportLaborXlsx(p,ym);
   body.querySelectorAll('[data-wdays]').forEach(b=>b.onclick=()=>{
     const o=people.find(x=>x.name===b.dataset.wdays);if(o)openWorkerDaysCal(o.name,o.dates);
@@ -3868,9 +4054,9 @@ function vLaborCo(c){
   const pers=[...new Set(all.map(w=>perOf(w.date)))].sort();
   /* 단위(월/분기/년)에 맞는 기간이 아니면 최근 기간으로 */
   const fmt={m:/^\d{4}-\d{2}$/,q:/^\d{4}-Q\d$/,y:/^\d{4}$/}[unit];
-  let per=state.laborPer;
+  /* 저절로 고른 기간은 이 화면을 보는 동안만 잇는다 — 계속 기억하니 켜 둔 창이 새해에도 12월에 머물렀고, 아예 잊으면 다른 기기가 넣은 1월 줄에 보던 12월이 바뀐다 */
+  let per=state.laborPer||c.querySelector('#lcPrev')?.dataset.per;
   if(!per||!fmt.test(per))per=pers[pers.length-1]||perOf(todayStr());
-  state.laborPer=per;
   const rows=all.filter(w=>perOf(w.date)===per);
   /* 작업자별 집계 */
   const by={};rows.forEach(w=>{const k=w.name||'—';const o=by[k]=by[k]||{name:k,dates:[],labor:0,exp:0,sites:{}};
@@ -3893,7 +4079,7 @@ function vLaborCo(c){
     <button class="btn green" id="lcXls">${svg(IC.print)}엑셀 다운로드</button></div>
   <div class="calbar">
     <div class="seg" id="lbUnit">${seg('m','월')}${seg('q','분기')}${seg('y','년')}</div>
-    <button class="btn sm" id="lcPrev">‹</button>
+    <button class="btn sm" id="lcPrev" data-per="${per}">‹</button>
     <div class="mo num" style="min-width:auto">${perLabel(per)}</div>
     <button class="btn sm" id="lcNext">›</button>
     <div style="flex:1"></div>
@@ -3939,7 +4125,8 @@ function vLaborCo(c){
   c.querySelector('#lcNext').onclick=()=>{state.laborPer=shiftPer(per,1);render();};
   c.querySelectorAll('[data-lcper]').forEach(b=>b.onclick=()=>{state.laborPer=b.dataset.lcper;render();});
   c.querySelectorAll('[data-wdays]').forEach(b=>b.onclick=()=>{const o=people.find(x=>x.name===b.dataset.wdays);if(o)openWorkerDaysCal(o.name,o.dates);});
-  c.querySelectorAll('[data-gosite]').forEach(tr=>tr.onclick=()=>{seeProj(tr.dataset.gosite);state.tab='schedule';state.siteSub='labor';render();});
+  c.querySelectorAll('[data-gosite]').forEach(tr=>tr.onclick=()=>{const id=tr.dataset.gosite;seeProj(id);state.tab='schedule';state.siteSub='labor';
+    state.laborMonth=unit==='m'&&per!==pers[pers.length-1]?per:null;state.laborSeen={[id]:rows.filter(w=>w._pid===id).map(w=>w.date.slice(0,7)).sort().pop()};render();});   /* 보던 달로 — 분기 · 년이면 그 안의 마지막 달. 저절로 열리는 마지막 기간은 고른 달이 아니다 */
   c.querySelectorAll('[data-wdb-e]').forEach(b=>b.onclick=()=>{const it=DB.workersDB.find(x=>x.id===b.dataset.wdbE);openForm('workerdb',it);});
   c.querySelectorAll('[data-wdb-d]').forEach(b=>b.onclick=()=>{if(confirm('명부에서 삭제할까요? (현장 출력 기록은 남습니다)')){DB.workersDB=DB.workersDB.filter(x=>x.id!==b.dataset.wdbD);save();render();}});
   c.querySelector('#lcXls').onclick=()=>exportLaborCoXlsx(unit,per,perLabel(per),rows,people,sites,tot);
@@ -4106,8 +4293,8 @@ function estXlsxHtml(est){
   }else{
     h+=`<tr><td ${xth}>NO</td><td ${xth}>품명</td><td ${xth}>세부내역</td><td ${xth}>규격</td><td ${xth}>단위</td><td ${xth}>수량</td><td ${xth}>단가</td><td ${xth}>금액</td></tr>`;
     const items=(est.sections[0]?est.sections[0].items:[]).filter(it=>it.name||+it.qty);
-    items.forEach((it,idx)=>{const q=+it.qty||0,a=(+it.mp||0)*q;
-      h+=`<tr><td ${xtc}>${idx+1}</td><td ${xtd}>${esc(it.name)}</td><td ${xtd}>${esc(it.detail||'')}</td><td ${xtd}>${esc(it.spec)}</td><td ${xtc}>${esc(it.unit)}</td><td ${xtn}>${q||''}</td><td ${xtn}>${+it.mp||''}</td><td ${xtn}>${a||''}</td></tr>`;});
+    items.forEach((it,idx)=>{const q=+it.qty||0,u=(+it.mp||0)+(+it.lp||0),a=u*q;
+      h+=`<tr><td ${xtc}>${idx+1}</td><td ${xtd}>${esc(it.name)}</td><td ${xtd}>${esc(it.detail||'')}</td><td ${xtd}>${esc(it.spec)}</td><td ${xtc}>${esc(it.unit)}</td><td ${xtn}>${q||''}</td><td ${xtn}>${u||''}</td><td ${xtn}>${a||''}</td></tr>`;});
     h+=`<tr><td colspan="7" style="${XB}font-weight:bold;padding:4px 8px;text-align:right">합계${cal.discount?' (할인 −₩'+numf(cal.discount)+' 반영)':''}</td><td style="${XB}font-weight:bold;${XNUM}">${cal.grand}</td></tr>`;
   }
   h+=`</table>`;
@@ -4288,7 +4475,7 @@ async function noticeFitSheet(d){
   return noticeSheet(Object.assign({},d,{fontScale:k}));
 }
 function openNotice(){
-  const p=proj(),db0=DB; const d=noticeData(p);
+  const p=proj(),db0=DB; const d=noticeData(p),auto={...noticeData({...p,notice:null}),start:p.info.start||''};   /* auto = 손대지 않았을 때 나올 안내문. 착공일이 비면 오늘이 들어 있을 뿐이라 견주지 않는다 */
   const ov=document.createElement('div');ov.className='overlay';
   ov.innerHTML=`<div class="modal" style="width:min(660px,100%)"><h2>아파트 공사 안내문</h2>
     <div class="msub">엘리베이터·1층 현관에 게시할 A4 안내문을 만듭니다. 공사 시작 <b>최소 7일 전</b> 게시를 권장합니다.</div>
@@ -4324,9 +4511,12 @@ function openNotice(){
     </div>
     <div class="modal-foot"><span></span><div class="right"><button class="btn" id="ntCancel">닫기</button><button class="btn" id="ntWord">워드(.doc) 저장</button><button class="btn green" id="ntPrev">${svg(IC.print)}미리보기 · 인쇄</button></div></div></div>`;
   document.body.appendChild(ov);
+  /* 예전에 통째로 저장된 안내문에는 옛 날짜가 남아 있다 — 사장님 글이라 고치지 않고, 지금 현장 자료와 다르면 칸 밑에 알린다 */
+  for(const [k,id] of [['start','ntStart'],['end','ntEnd'],['works','ntWorks'],['unit','ntUnit'],['manager','ntMgr'],['contact','ntContact']])
+    if(auto[k]&&p.notice?.[k]!=null&&p.notice[k]!==auto[k].trim())ov.querySelector('#'+id).insertAdjacentHTML('afterend',`<span class="hint">지금 현장 자료로는 「${esc(auto[k])}」</span>`);
   const close=()=>ov.remove();
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,close);
   ov.querySelector('#ntCancel').onclick=close;
   const ntAuto=ov.querySelector('#ntAuto'),ntFont=ov.querySelector('#ntFont');
   ntAuto.onchange=()=>{ntFont.disabled=ntAuto.checked;};
@@ -4345,21 +4535,26 @@ function openNotice(){
   };
   const collect=()=>{
     const v=id=>ov.querySelector(id).value;
+    /* 종료일만 고쳐 둔 안내문은 공사를 뒤로 미루면 시작일만 새것을 따라간다 */
+    if(v('#ntStart')&&v('#ntEnd')&&v('#ntEnd')<v('#ntStart')){alert(`종료일(${fdateF(v('#ntEnd'))})이 시작일(${fdateF(v('#ntStart'))})보다 앞입니다. 날짜를 확인해 주세요.`);return;}
     const n={unit:v('#ntUnit').trim(),manager:v('#ntMgr').trim(),start:v('#ntStart'),end:v('#ntEnd'),
       hours:v('#ntHours').trim(),works:v('#ntWorks').trim(),greet:v('#ntGreet').trim(),
       noisy:v('#ntNoisy').trim(),close:v('#ntClose').trim(),contact:v('#ntContact').trim(),
       logo:v('#ntLogo'),logoW:+v('#ntLogoW')||140,logoPos:v('#ntLogoPos'),fontScale:+v('#ntFont')||100,fontAuto:ntAuto.checked};
     /* 창을 연 현장을 id로 다시 찾아 넣는다 — 열린 사이 받은 최신본이면 p는 옛 자료, 지워졌으면 입력은 사본으로 */
     const cur=DB.projects.find(x=>x.id===p.id);
-    if(cur){cur.notice=n;save();}else{p.notice=n;keepLostInput(db0);}
+    /* 고친 칸만 남긴다 — 통째로 남기니 한 번 미리보기한 뒤로는 공사 기간 · 공사 내용이 옛것에 굳어 인쇄됐고, 현장마다 회사 로고가 한 벌씩 장부에 쌓였다 */
+    const own=Object.fromEntries(Object.entries(n).filter(([k,x])=>String(x)!==String(auto[k]).trim()));
+    if(!cur){p.notice=own;keepLostInput(db0);}else if(canon(own)!==canon(cur.notice||{})){cur.notice=own;save();}
+    ov._esc=askLeave(ov,close);   /* 저장했으니 여기부터 다시 견준다 */
     return n;
   };
   ov.querySelector('#ntWord').onclick=()=>{
-    const n=collect();
+    const n=collect();if(!n)return;
     downloadWordDoc(docName('공사 안내문',p.info.name)+'.doc',noticeWordHtml(n));
   };
   ov.querySelector('#ntPrev').onclick=async()=>{
-    const n=collect(); close();
+    const n=collect();if(!n)return;close();
     showPreview('공사 안내문',await noticeFitSheet(n),false); /* 한 장 맞춤 배율로 — 미리보기·인쇄·이미지 공통 */
   };
 }
@@ -4451,7 +4646,7 @@ function parseBankRows(rows){
 let _sheetjs=null;
 function loadSheetJS(){if(window.XLSX)return Promise.resolve();
   return _sheetjs=_sheetjs||new Promise((res,rej)=>{const s=document.createElement('script');
-    s.src='https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js';
+    s.src=TOOLS[1];
     s.onload=res;s.onerror=()=>{_sheetjs=null;rej(new Error('cdn'));};document.head.appendChild(s);});}
 function openBankImport(){
   const ov=document.createElement('div');ov.className='overlay';
@@ -4464,8 +4659,8 @@ function openBankImport(){
     <div class="modal-foot"><span class="sub" id="biSum"></span><div class="right"><button class="btn" id="biClose">취소</button><button class="btn green" id="biOk" disabled>가져오기</button></div></div></div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,close);
   ov.querySelector('#biClose').onclick=close;
   const prev=ov.querySelector('#biPrev'),sum=ov.querySelector('#biSum'),ok=ov.querySelector('#biOk');
   const seen=new Set(DB.inboxSeen||[]);let items=[];
@@ -4506,7 +4701,7 @@ function openBankImport(){
   ok.onclick=()=>{
     const sel=items.filter(t=>t.on);if(!sel.length)return;
     sel.forEach(t=>{DB.inbox.push({id:uid(),date:t.date,vendor:t.vendor,desc:t.desc,amount:t.amount,hash:t.hash,at:todayStr()});DB.inboxSeen.push(t.hash);});
-    if(DB.inboxSeen.length>2000)DB.inboxSeen=DB.inboxSeen.slice(-2000);
+    if(DB.inboxSeen.length>5000)DB.inboxSeen=DB.inboxSeen.slice(-5000);   /* 한 줄에 45바이트쯤이 저장할 때마다 함께 올라간다 */
     save();close();render();toast(`${sel.length}건을 미분류 거래에 추가했습니다`);
   };
 }
@@ -4572,18 +4767,23 @@ function vExpenses(c){
   c.querySelectorAll('[data-addco]').forEach(b=>b.onclick=()=>openForm('coexp'));
   c.querySelectorAll('[data-coe]').forEach(b=>b.onclick=()=>openForm('coexp',DB.coExpenses.find(x=>x.id===b.dataset.coe)));
   c.querySelectorAll('[data-cod]').forEach(b=>b.onclick=()=>{if(!confirm('삭제할까요?'))return;DB.coExpenses=DB.coExpenses.filter(x=>x.id!==b.dataset.cod);save();render();});
+  /* 고른 현장 · 종류는 확정할 때까지 기억한다 — 한 줄을 확정하거나 다른 기기가 저장해 다시 그리면 나머지 줄이 처음 값으로 돌아가 엉뚱한 현장에 들어갔다 */
+  const pick=state.ibPick=state.ibPick||{};
+  c.querySelectorAll('[data-ibproj],[data-ibkind]').forEach(s=>{const k=s.dataset.ibproj||'종류 '+s.dataset.ibkind;s.onchange=()=>{pick[k]=s.value;};if([...s.options].some(o=>o.value===pick[k]))s.value=pick[k];});
+  /* 휴대폰에서 옆으로 밀어 둔 자리도 그대로 — 처음으로 돌아가면 확정 단추가 화면 밖이다 */
+  const redraw=b=>{const x=b.closest('.tbl-wrap').scrollLeft;save();render();const n=document.querySelector('[data-ibok]');if(n)n.closest('.tbl-wrap').scrollLeft=x;};
   c.querySelectorAll('[data-ibok]').forEach(b=>b.onclick=()=>{
-    const t=DB.inbox.find(x=>x.id===b.dataset.ibok);if(!t)return;
+    const t=DB.inbox.find(x=>x.id===b.dataset.ibok);if(!t||performance.now()-state.ibAt<400)return;   /* 빠르게 두 번 누르면 둘째 누름이 그 자리로 올라온 다음 줄에 떨어진다 */
     const pid=c.querySelector(`[data-ibproj="${t.id}"]`).value;
     const kind=c.querySelector(`[data-ibkind="${t.id}"]`).value;
     const exp={id:uid(),date:t.date,kind,phase:'',vendor:t.vendor,desc:t.desc,amount:t.amount,method:'계좌이체',vat:'포함',payStatus:'완료',memo:'은행내역'};
     if(pid==='__co'){delete exp.phase;(DB.coExpenses=DB.coExpenses||[]).push(exp);}
     else{const pr=DB.projects.find(p=>p.id===pid);if(!pr)return;pr.expenses.push(exp);}
     DB.inbox=DB.inbox.filter(x=>x.id!==t.id);
-    save();render();toast(pid==='__co'?'회사 지출로 등록했습니다':'현장 지출로 등록했습니다');});
+    redraw(b);state.ibAt=performance.now();toast(pid==='__co'?'회사 지출로 등록했습니다':'현장 지출로 등록했습니다');});
   c.querySelectorAll('[data-ibign]').forEach(b=>b.onclick=()=>{
     if(!confirm('이 거래를 무시할까요? 같은 내역은 다시 가져와도 나타나지 않습니다.'))return;
-    DB.inbox=DB.inbox.filter(x=>x.id!==b.dataset.ibign);save();render();});
+    DB.inbox=DB.inbox.filter(x=>x.id!==b.dataset.ibign);redraw(b);});
   wire(c);
 }
 
@@ -4596,7 +4796,7 @@ function vSettle(c){
   const m0=mny(p), contract=m0.contract, spent=m0.exp, lab=m0.labor;   /* spent = 지출 탭만(아래 종류별 구성이 이 값을 쓴다) */
   const byKind={}; p.expenses.forEach(e=>byKind[e.kind]=(byKind[e.kind]||0)+(+e.amount||0));
   const profit=m0.profit; const margin=contract?Math.round(profit/contract*100):0;
-  const conSrc=m0.src==='ctr'?((p.contracts||[]).length>1?`계약서 ${p.contracts.length}장 합`:'계약서 금액')+' · 부가세 별도':(m0.src==='info'?`현장 정보 칸 · 부가세 ${esc(i.vat||'별도')}`:'계약서 · 현장 정보에 금액 없음');
+  const conSrc=m0.src==='ctr'?((p.contracts||[]).length>1?`계약서 ${p.contracts.length}장 합`:'계약서 금액')+' · '+ctrVatLabel(p):(m0.src==='info'?`현장 정보 칸 · 부가세 ${esc(i.vat||'별도')}`:'계약서 · 현장 정보에 금액 없음');
   const all=DB.projects.map(pr=>{const m=mny(pr);return {id:pr.id,name:pr.info.name,status:pr.info.status,arch:isArchived(pr),con:m.contract,sp:m.spent,pf:m.profit,mg:m.contract?Math.round(m.profit/m.contract*100):0};});
   all.sort((a,b)=>(a.arch?1:0)-(b.arch?1:0));
   const totC=all.reduce((s,x)=>s+x.con,0),totS=all.reduce((s,x)=>s+x.sp,0),totP=totC-totS;
@@ -4611,9 +4811,9 @@ function vSettle(c){
   ${(()=>{ /* 회사 전체 손익 — 현장 이익에서 회사 공통 지출까지 뺀 실제 손익 */
     const coArr=DB.coExpenses||[]; const coT=coArr.reduce((s,e)=>s+(+e.amount||0),0);
     const net=totP-coT;
-    const months={};
-    DB.projects.forEach(pr=>pr.expenses.forEach(e=>{const m=(e.date||'').slice(0,7);if(!m)return;(months[m]=months[m]||{p:0,c:0}).p+=(+e.amount||0);}));
-    coArr.forEach(e=>{const m=(e.date||'').slice(0,7);if(!m)return;(months[m]=months[m]||{p:0,c:0}).c+=(+e.amount||0);});
+    const months={},add=(d,k,v)=>{const m=(d||'').slice(0,7);if(m)(months[m]=months[m]||{p:0,l:0,c:0})[k]+=+v||0;};
+    DB.projects.forEach(pr=>{pr.expenses.forEach(e=>add(e.date,'p',e.amount));(pr.workers||[]).forEach(w=>add(w.date,'l',(+w.labor||0)+(+w.expense||0)));});   /* 바로 위의 이익처럼 노무비까지 */
+    coArr.forEach(e=>add(e.date,'c',e.amount));
     const mkeys=Object.keys(months).sort().reverse().slice(0,12);
     return `<div class="card"><div class="card-h"><span class="ct">회사 전체 손익</span><span class="cs">현장 이익 − 회사 공통 지출</span></div>
       <div class="pad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
@@ -4621,8 +4821,8 @@ function vSettle(c){
         <div class="kpi"><div class="k">회사 공통 지출</div><div class="v num" style="color:var(--bad)">−${won(coT)}</div><div class="s">${coArr.length}건 · 지출 탭 &gt; 회사 지출</div></div>
         <div class="kpi tint"><div class="k">최종 손익</div><div class="v num" style="color:${net<0?'var(--bad)':'var(--good)'}">${won(net)}</div></div>
       </div>
-      ${mkeys.length?`<div class="tbl-wrap"><table><thead><tr><th>월</th><th class="r">현장 지출</th><th class="r">회사 지출</th><th class="r">지출 합계</th></tr></thead>
-        <tbody>${mkeys.map(m=>{const v=months[m];return`<tr><td class="strong num">${m.replace('-','. ')}</td><td class="r num">${won(v.p)}</td><td class="r num">${won(v.c)}</td><td class="r num strong">${won(v.p+v.c)}</td></tr>`;}).join('')}</tbody></table></div>`:''}
+      ${mkeys.length?`<div class="tbl-wrap"><table><thead><tr><th>월</th><th class="r">현장 지출</th><th class="r">노무비</th><th class="r">회사 지출</th><th class="r">지출 합계</th></tr></thead>
+        <tbody>${mkeys.map(m=>{const v=months[m];return`<tr><td class="strong num">${m.replace('-','. ')}</td><td class="r num">${won(v.p)}</td><td class="r num">${won(v.l)}</td><td class="r num">${won(v.c)}</td><td class="r num strong">${won(v.p+v.l+v.c)}</td></tr>`;}).join('')}</tbody></table></div><div class="sub" style="padding:8px 16px 12px">노무비 = 노무비 탭에 적은 일당과 경비. 지출 탭에 「인건」으로 적은 돈은 현장 지출에 들어 있습니다.</div>`:''}
     </div>`;})()}
   <div class="vhead" style="margin-top:20px"><div class="t" style="font-size:14px">${esc(i.name)} 상세</div></div>
   <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
@@ -4705,7 +4905,7 @@ function openEstCopy(sourceId,estId){
     <div class="modal-foot"><span></span><div class="right"><button class="btn" id="estCopyCancel">취소</button><button class="btn green" id="estCopyConfirm">복사하고 열기</button></div></div></div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();ov.querySelector('#estCopyCancel').onclick=close;
-  ov.onkeydown=e=>{if(e.key==='Escape')close();};
+  ov._esc=close;
   ov.querySelector('#estCopyTarget').focus();
   ov.querySelector('#estCopyConfirm').onclick=async e=>{
     const button=e.currentTarget;if(button.disabled)return;
@@ -4794,7 +4994,7 @@ function estRow(it,idx,isCon){
     <td><input class="ci" data-ef="spec" value="${esc(it.spec)}" placeholder="규격"></td>
     <td><input class="ci" data-ef="unit" value="${esc(it.unit)}" placeholder="EA"></td>
     <td><input class="ci r num" data-ef="qty" type="number" step="any" value="${esc(it.qty)}"></td>
-    <td><input class="ci r num" data-ef="mp" type="number" step="any" value="${esc(it.mp)}"></td>
+    <td><input class="ci r num" data-ef="mp" type="number" step="any" value="${esc(!isCon&&+it.lp?(+it.mp||0)+(+it.lp):it.mp)}"></td>
     ${isCon?`<td><input class="ci r num" data-ef="lp" type="number" step="any" value="${esc(it.lp)}"></td>`:''}
     <td class="r num strong row-amt"></td>
     <td class="no-print" style="white-space:nowrap"><label title="체크하면 마감재 내역·스펙북에 올라갑니다 (단가·마감재 DB에 '마감재'로 등록된 품명은 자동)" style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--sub);cursor:pointer;vertical-align:middle;margin-right:2px"><input type="checkbox" data-sb-est ${it.sb?'checked':''}>스펙</label><button class="icon-btn no-print" data-savedb-est title="이 품목을 단가 DB에 저장" style="width:26px;height:26px;border:none;background:none">${svg(IC.box)}</button><button class="icon-btn no-print" data-delrow-est style="width:26px;height:26px;border:none;background:none">${svg(IC.x)}</button></td></tr>`;
@@ -4928,8 +5128,9 @@ function estEditor(c,p,est){
   const lfI=document.getElementById('estLogoFile');
   const luB=document.getElementById('estLogoUp');if(luB)luB.onclick=()=>lfI.click();
   if(lfI)lfI.onchange=async()=>{const f=lfI.files[0];if(!f)return;
-    DB.company=Object.assign({},CO_DEFAULT,DB.company||{});
-    DB.company.logo=await compressImage(f,600,f.type==='image/png');
+    const du=await compressImage(f,600,f.type==='image/png');
+    if(!du){alert('이미지를 읽지 못했습니다.');return;}   /* 못 읽었는데 넣으면 있던 로고가 지워진다 */
+    DB.company=Object.assign({},CO_DEFAULT,DB.company||{},{logo:du});
     save();render();toast('로고를 저장했습니다');};
   const ldB=document.getElementById('estLogoDel');if(ldB)ldB.onclick=()=>{if(!confirm('로고를 삭제할까요?'))return;delete DB.company.logo;save();render();};
   c.querySelectorAll('.est-sec').forEach(card=>{
@@ -4947,7 +5148,7 @@ function estEditor(c,p,est){
     if(ds)ds.onclick=()=>{if(est.sections.length<=1){alert('마지막 공종은 삭제할 수 없습니다.');return;}
       if(!confirm('이 공종과 품목을 모두 삭제할까요?'))return;
       est.sections=est.sections.filter(s=>s.id!==sec.id);save();render();};
-    card.querySelector('[data-addrow-est]').onclick=()=>{sec.items.push(newEstItem());save();render();};
+    card.querySelector('[data-addrow-est]').onclick=()=>{const it=newEstItem();sec.items.push(it);save();render();if(!IS_TOUCH)document.querySelector(`[data-eit="${it.id}"] [data-ef=name]`).focus();};   /* 발주서처럼 새 줄에 바로 적게 */
     const pk=card.querySelector('[data-pickdb]');
     if(pk)pk.onclick=()=>openPricePicker(it=>{
       sec.items.push(Object.assign(newEstItem(),{name:it.name||'',detail:it.detail||'',spec:it.spec||'',unit:it.unit||'',mp:it.mp||'',lp:it.lp||''}));
@@ -4956,8 +5157,11 @@ function estEditor(c,p,est){
     if(sv)sv.onclick=()=>saveItemsToPriceDB(sec.items,sec.name||'');
     card.querySelectorAll('tr[data-eit]').forEach(tr=>{
       const it=sec.items.find(x=>x.id===tr.dataset.eit);if(!it)return;
+      const labOnly=!isCon&&+it.lp&&!+it.mp;   /* 노무만 있는 품목은 고친 단가도 노무 — 단가 DB 에 저장할 때 자재로 바뀌지 않게 */
       tr.querySelectorAll('.ci').forEach(inp=>{
-        inp.addEventListener('input',()=>{it[inp.dataset.ef]=inp.value;save();refreshEst(c,est);});
+        inp.addEventListener('input',()=>{const k=inp.dataset.ef;if(labOnly&&k==='mp')it.lp=inp.value||0;else it[k]=inp.value;
+          if(!isCon&&!labOnly&&k==='mp'&&+it.lp)it.lp=0;   /* 아이템 견적서의 단가 칸은 자재+노무 — 고치면 적은 값이 전부다(0 이라야 단가 DB 저장 때 노무도 비운다) */
+          save();refreshEst(c,est);});
         /* 입력을 마치면(blur) 마감재 내역·스펙북에 반영 */
         inp.addEventListener('change',()=>{if(syncEstToMaterials(p))save();});
       });
@@ -4971,7 +5175,7 @@ function estEditor(c,p,est){
         if(!r){toast('품명을 먼저 입력하세요');return;}
         if(r==='same'){toast('단가 DB에 이미 같은 내용으로 등록되어 있습니다');return;}
         save();toast((r==='added'?'단가 DB에 추가: ':'단가 DB 가격 갱신: ')+it.name);};
-      tr.querySelector('[data-delrow-est]').onclick=()=>{sec.items=sec.items.filter(x=>x.id!==it.id);save();render();};
+      tr.querySelector('[data-delrow-est]').onclick=()=>delRow(p=>p.estimates.find(e=>e.id===est.id)?.sections.find(s=>s.id===sec.id)?.items,it.id,'품목을',x=>x.name);
     });
     /* 품목 행 드래그 순서 변경 — 같은 공종 안에서만 */
     const tb=card.querySelector('tbody');
@@ -5303,7 +5507,7 @@ function openEstBundle(p,b){
     <div class="modal-foot">${b?`<button class="btn ghost" id="estBundleDel" style="color:var(--bad)">합본 지우기</button>`:'<span></span>'}<div class="right"><button class="btn" id="estBundleCancel">취소</button><button class="btn green" id="estBundleSave">저장</button></div></div></div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();ov.querySelector('#estBundleCancel').onclick=close;
-  ov.onkeydown=e=>{if(e.key==='Escape')close();};
+  ov._esc=askLeave(ov,close);
   (ov.querySelector('[data-bid]')||ov.querySelector('#estBundleCancel')).focus();   // 열린 버튼에 포커스가 남으면 Enter 로 창이 하나 더 뜬다
   const ids=()=>ests.filter(e=>ov.querySelector(`[data-bid="${CSS.escape(e.id)}"]`).checked).map(e=>e.id);
   const paint=()=>{const sel=ids();ov.querySelector('#estBundleSum').textContent=won(ests.filter(e=>sel.includes(e.id)).reduce((s,e)=>s+estCalc(e).grand,0));ov.querySelector('#estBundleSave').disabled=sel.length<2;};
@@ -5377,7 +5581,7 @@ function vHome(c){
   const allTodos=act.reduce((s,p)=>s+(p.todos||[]).filter(t=>!t.done).length,0);
   /* 날짜별 메모 */
   DB.homeMemos=DB.homeMemos||{};
-  const mdate=state.memoDate||today;
+  const mdate=state.memoDate?.[today]||today;   /* 골라 둔 메모 날짜는 고른 그날만 — 하룻밤 지나면 다시 오늘 */
   const memoDates=Object.keys(DB.homeMemos).filter(dd=>(DB.homeMemos[dd]||'').trim()).sort().reverse().slice(0,14);
   /* 현장별 할 일 — 어제·오늘 것만 홈에 표시 */
   const yest=dkey(new Date(new Date(today+'T00:00:00').getTime()-86400000));
@@ -5475,8 +5679,8 @@ function vHome(c){
   const flush=()=>{if(hmT){clearTimeout(hmT);hmT=null;save();}};hm.onblur=memoFlush=flush;
   hm.oninput=()=>{const v=hm.value;if(v)DB.homeMemos[mdate]=v;else delete DB.homeMemos[mdate];clearTimeout(hmT);hmT=setTimeout(flush,600);};
   const md=document.getElementById('memoDate');
-  md.onchange=()=>{if(md.value){state.memoDate=md.value;render();}};
-  c.querySelectorAll('[data-mdate]').forEach(b=>b.onclick=()=>{state.memoDate=b.dataset.mdate;render();});
+  md.onchange=()=>{if(md.value){state.memoDate={[todayStr()]:md.value};render();}};
+  c.querySelectorAll('[data-mdate]').forEach(b=>b.onclick=()=>{state.memoDate={[todayStr()]:b.dataset.mdate};render();});
   c.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{
     const[pid,tid]=b.dataset.ht.split('|');
     const pr=DB.projects.find(x=>x.id===pid);const t=pr&&(pr.todos||[]).find(x=>x.id===tid);
@@ -5601,15 +5805,15 @@ function rvtSuggest(p,it){
 let rvtRows=null, rvtAt=0;
 const rvtWhen=iso=>{const d=new Date(iso);if(isNaN(d))return'—';const z=n=>String(n).padStart(2,'0');return`${z(d.getMonth()+1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;};
 async function rvtFetchRows(){await fresh();
-  const r=await fetch(SB_URL+'/rest/v1/revit_sync?select=project,revit_doc,payload,updated_at&user_id=eq.'+session.uid,{headers:sbH()});
+  const r=await fetchT(SB_URL+'/rest/v1/revit_sync?select=project,revit_doc,payload,updated_at&user_id=eq.'+session.uid,{headers:sbH()});
   if(r.status===404)return null;   /* 표가 아직 없음 — 조용히 */
   if(!r.ok)throw new Error('revit_sync '+r.status);
-  return await r.json();}
+  return await bodyJson(r);}
 /* 연결된 현장마다 새 전송분(updated_at이 바뀐 것)만 병합. 바뀐 게 있으면 true */
 async function rvtSyncOnLoad(force){
   if(!session||!DB)return false;
   if(!force&&Date.now()-rvtAt<60000)return false;
-  let rows;try{rows=await rvtFetchRows();}catch(e){return false;}
+  let rows;try{rows=await rvtFetchRows();rvtDue=false;}catch(e){rvtDue=true;return false;}   /* 못 받았으면 다음 받기 때 다시 묻는다 */
   rvtAt=Date.now();rvtRows=rows||[];
   let changed=false;
   DB.projects.forEach(p=>{
@@ -5777,8 +5981,11 @@ function vPrice(c){
   c.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>{state.priceKind=b.dataset.pkind;state.priceCat='전체';render();});
   c.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{state.priceCat=b.dataset.pcat;render();});
   document.getElementById('catMng').onclick=openCatManager;
-  const pq=document.getElementById('priceQ');
-  pq.oninput=()=>{state.priceQ=pq.value;clearTimeout(pq.t);pq.t=setTimeout(()=>{const pos=pq.selectionStart;render();const npq=document.getElementById('priceQ');npq.focus();npq.setSelectionRange(pos,pos);},350);};
+  /* 검색은 개수와 표만 바꾼다 — 검색 칸까지 새로 만들면 치던 한글이 깨지고(「타일」이 「ㅌ타타이일일」) 빈칸이 사라진다. 줄이 적으면 덜 기다린다 */
+  const pq=c.querySelector('#priceQ');
+  pq.oninput=()=>{state.priceQ=pq.value;clearTimeout(pq.t);pq.t=setTimeout(()=>{if(!pq.isConnected)return;
+    pq.defaultValue=pq.value;   /* 찾는 말은 「아직 안 넣은 글자」가 아니다(holdPull) — 안 맞추면 커서가 있는 동안 다른 기기의 새 자료를 안 받는다 */
+    const d=document.createElement('div');vPrice(d);for(const s of['.card-h .cs','.tbl-wrap'])c.querySelector(s).replaceWith(d.querySelector(s));},Math.min(350,DB.priceDB.length));};
   c.querySelectorAll('[data-e-type="price"]').forEach(b=>b.onclick=()=>{const it=DB.priceDB.find(x=>x.id===b.dataset.eId);openForm('price',it);});
   c.querySelectorAll('[data-d-type="price"]').forEach(b=>b.onclick=()=>{if(!confirm('삭제할까요?'))return;DB.priceDB=DB.priceDB.filter(x=>x.id!==b.dataset.dId);save();render();});
   c.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>openForm('price',null,{kind:kindF!=='전체'?kindF:'시공자재',cat:catF!=='전체'?catF:''}));
@@ -5818,7 +6025,8 @@ function openCatManager(){
     cur.push({old:null,name:v,del:false});ni.value='';draw();
   };
   const close=()=>ov.remove();
-  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)ov._esc();});
+  ov._esc=askLeave(ov,close);
   ov.querySelector('#cmCancel').onclick=close;
   ov.querySelector('#cmSave').onclick=()=>{
     const next=[],seen=new Set();
@@ -5848,7 +6056,7 @@ function upsertPriceDB(e){
     let ch=false;
     if(e.unit&&ex.unit!==e.unit){ex.unit=e.unit;ch=true;}
     if(e.mp!==''&&e.mp!=null&&+e.mp!==+(ex.mp||0)){ex.mp=e.mp;ch=true;}
-    if(e.lp!==''&&e.lp!=null&&+e.lp!==+(ex.lp||0)){ex.lp=e.lp;ch=true;}
+    if(e.lp!==''&&e.lp!=null&&!(e.lp===0&&!+e.mp)&&+e.lp!==+(ex.lp||0)){ex.lp=e.lp;ch=true;}   /* 숫자 0 = 노무까지 합쳐 적은 단가 — 단가가 비었으면 모르는 것이라 둔다 */
     if(e.cat&&!ex.cat){ex.cat=e.cat;ch=true;}
     if(e.detail&&!(ex.detail||'').trim()){ex.detail=e.detail;ch=true;}
     /* 빈 칸만 채운다 — DB에 정리해둔 값을 현장 데이터로 덮어쓰지 않는다 */
@@ -5868,7 +6076,7 @@ function saveMaterialsToPriceDB(items){
   let a=0,u=0;
   list.forEach(m=>{
     const r=upsertPriceDB({kind:'마감재',cat:m.group||'',name:m.name,spec:m.spec,unit:m.unit,
-      mp:m.price,lp:'',brand:m.brand,img:m.img,note:m.note,detail:m.detail});
+      mp:m.price,lp:m.estId&&(estItemById(proj(),m.estId)||{}).lp===0?0:'',brand:m.brand,img:m.img,note:m.note,detail:m.detail});
     if(r==='added')a++;else if(r==='updated')u++;
   });
   if(!a&&!u){toast('자재DB에 이미 모두 등록되어 있습니다');return;}
@@ -5922,6 +6130,7 @@ function openPricePicker(onPick,opts){
   let added=0;
   const close=()=>{ov.remove();if(added)render();};
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
+  ov._esc=close;
   ov.querySelector('#ppDone').onclick=close;
   const list=ov.querySelector('#ppList'),qi=ov.querySelector('#ppQ'),cnt=ov.querySelector('#ppCnt'),catsEl=ov.querySelector('#ppCats'),kindsEl=ov.querySelector('#ppKinds');
   const wire=()=>list.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
@@ -5972,8 +6181,8 @@ function moneyNum(s){
   return Math.floor(total+(parseFloat(cur)||0));
 }
 /* 계약총금액 밑에 띄우는 한글 금액 — 0을 몇 개 쳤는지 눈으로 잡으라고 */
-const ctrAmtKo=n=>{n=Math.floor(+n||0);
-  return n?`일금 ${wonHangul(n)}원정 (부가세 별도)`:'금액을 적으면 여기에 한글 금액이 나옵니다';};
+const ctrAmtKo=(n,vat)=>{n=Math.floor(+n||0);
+  return n?`일금 ${wonHangul(n)}원정 (부가세 ${vat})`:'금액을 적으면 여기에 한글 금액이 나옵니다';};
 /* 도급 계약조건 제1~16조 (사장님 표준계약서 원문) */
 const CTR_TERMS=[
 {t:'제 1 조 【기본원칙】',b:['1. 도급인(이하 "갑"이라 한다)과 수급인(이하 "을"이라 한다)은 서로 대등한 입장에서 상호신의를 바탕으로 서로 협력하여 성실히 계약을 이행한다.']},
@@ -5993,12 +6202,18 @@ const CTR_TERMS=[
 {t:'제 15 조 【기밀유지】',b:['1. 기타 이 계약에서 정하지 아니한 사항에 대하여는 "갑"과 "을"이 합의하여 별도의 특약을 정할 수 있다.']},
 {t:'제 16 조 【지체상금】',b:['① "을"은 준공일 내에 공사를 완성하지 아니한 때에는 매 지체일수마다 계약서상의 지체상금율을 계약금액에 곱하여 산출한 금액(이하 \'지체상금\'이라 한다)을 "갑"에게 납부하여야 한다. 다만, "갑"의 귀책사유로 준공검사가 지체된 경우와 다음 각호의 1에 해당하는 사유로 공사가 지체된 경우에는 그 해당일수에 상당하는 지체상금을 지급하지 아니하여도 된다.','&nbsp;&nbsp;1. 제16조에서 규정한 불가항력의 사유에 의한 경우','&nbsp;&nbsp;2. "을"이 대체하여 사용할 수 없는 중요한 자재의 공급이 "갑"의 책임있는 사유로 인해 지연되어 공사진행이 불가능하게 된 경우','&nbsp;&nbsp;3. "갑"의 귀책사유로 착공이 지연되거나 시공이 중단된 경우','&nbsp;&nbsp;4. 기타 "을"의 책임에 속하지 아니하는 사유로 공사가 지체된 경우','② "갑"은 전항의 규정에 의하여 산출된 지체상금은 "을"에게 지급되는 공사대금과 상계할 수 있다.']},
 ];
+/* 현장 이름 → 공사명. 이미 「공사」로 끝나는 이름에는 덧붙이지 않는다 */
+const ctrSiteName=nm=>/공사\s*$/.test(nm)?nm:nm+(/인테리어|공사/.test(nm)?' 공사':' 인테리어 공사');
+const vatOf=x=>x.vat==='포함'?'포함':'별도';
+/* 계약서는 부가세가 어느 금액의 것인지(vatFor)도 적는다 — 9.28 이하 앱은 이 칸을 모르고 금액만 바꾼다.
+   금액이 그때와 다르거나 칸이 없는 계약서는 부가세를 모르는 것이라 전처럼 별도로 본다 */
+const ctrVatOk=c=>!!c.vat&&+c.vatFor===(+c.amount||0), ctrVat=c=>ctrVatOk(c)?vatOf(c):'별도';
+const ctrSetAmt=(c,amount,vat)=>Object.assign(c,{amount,vat,vatFor:+amount||0});
 function newContract(){
   const p=proj(),i=p.info;
-  const nm=i.name||'';
   const ctr={id:uid(),date:todayStr(),
-    siteName:nm+(/인테리어|공사/.test(nm)?' 공사':' 인테리어 공사'),siteAddr:i.address||'',
-    start:i.start||'',end:i.end||'',amount:i.amount||'',
+    siteName:ctrSiteName(i.name||''),siteAddr:i.address||'',
+    start:i.start||'',end:i.end||'',amount:i.amount||'',vat:+i.amount?vatOf(i):'',vatFor:+i.amount||0,
     payments:[
       {id:uid(),label:'계약금',pct:'50',note:'계약 당일 지급'},
       {id:uid(),label:'중도금',pct:'25',note:'공정 50% 시점 지급'},
@@ -6030,12 +6245,12 @@ function vContract(c){
 function ctrField(k,label,type,val,full){return`<div class="field ${full?'full':''}"><label>${label}</label><input data-ctrf="${k}" type="${type}" value="${esc(val==null?'':val)}" ${type==='number'?'step="any"':''}></div>`;}
 /* 계약총금액 칸 — 계약서에서 제일 중요한 숫자다. 한 줄을 통째로 주고, 콤마를 찍어 보여주고,
    지금이 '직접 입력'인지 '견적서 연동 중'인지 라벨에 붙여 둔다. 안 그러면 적는 칸으로 안 보인다. */
-function ctrMoneyField(k,label,val,badge){
+function ctrMoneyField(k,label,val,badge,vat){
   const n=+val||0;
   return`<div class="field full money"><label>${label} ${badge||''}</label>
     <input data-ctrf="${k}" data-money type="text" inputmode="numeric" autocomplete="off"
       placeholder="예: 21,600,000" value="${n?esc(numf(n)):''}">
-    <div class="hint" data-money-ko>${esc(ctrAmtKo(n))}</div></div>`;
+    <div class="hint" data-money-ko>${esc(ctrAmtKo(n,vat))}</div></div>`;
 }
 /* ── 견적서 ↔ 계약서 금액 연동 ──
    견적서를 고르면 계약총금액이 그 견적의 총액(부가세 별도)을 따라간다.
@@ -6051,12 +6266,14 @@ const ctrEst=(p,ctr)=>{
 function ctrSyncAmount(p,ctr){
   const est=ctrEst(p,ctr); if(!est)return false;
   const g=estCalc(est).grand;
-  if((+ctr.amount||0)===g)return false;
-  ctr.amount=g; return true;                    /* 바뀌었을 때만 true */
+  if((+ctr.amount||0)===g&&ctrVat(ctr)!=='포함')return false;
+  ctrSetAmt(ctr,g,'별도'); return true;     /* 바뀌었을 때만 true · 견적 총액은 부가세를 더하기 전 금액이다 */
 }
 /* 계약서 한 장의 금액(읽기만) — 견적서에 연동돼 있으면 지금 견적 총액, 아니면 적힌 금액.
    계약서를 열 때 ctrSyncAmount 가 맞춰 넣는 값과 같다. 요약·정산은 보기만 하므로 여기서는 고쳐 쓰지 않는다 */
 const ctrAmount=(p,ctr)=>{const est=ctrEst(p,ctr);return est?estCalc(est).grand:(+ctr.amount||0);};
+/* 계약서 금액들의 부가세를 한마디로 — 견적서에 연동된 계약서는 늘 별도, 금액이 빈 계약서는 세지 않는다 */
+const ctrVatLabel=p=>{const v=[...new Set((p.contracts||[]).filter(c=>ctrAmount(p,c)).map(c=>ctrVat(c)==='포함'&&!ctrEst(p,c)?'포함':'별도'))];return'부가세 '+(v.length>1?'별도·포함 섞임':v[0]||'별도');};
 const ctrEstLabel=est=>`${(est.name||'').trim()?est.name.trim()+' · ':''}${EST_TYPE[est.type]||'견적서'} · ${est.date||'날짜 없음'} · ${won(estCalc(est).grand)}`;
 /* 대금 지급 금액 — 각 행을 반올림하면 합이 계약총금액과 몇 원 어긋날 수 있다.
    계약서에서 '계약금+중도금+잔금 ≠ 총액'은 그대로 사고이므로, 비율 합이 정확히
@@ -6073,7 +6290,12 @@ function ctrPayAmounts(ctr){
 }
 function ctrEditor(c,p,ctr){
   if(ctrSyncAmount(p,ctr))save();          /* 연동된 견적서가 바뀌었으면 열 때 맞춘다 */
-  const ests=p.estimates||[], linked=ctrEst(p,ctr);
+  const ests=p.estimates||[], linked=ctrEst(p,ctr), blank=()=>!+ctr.amount;
+  const vat=()=>blank()?vatOf(p.info):ctrVat(ctr);   /* 금액이 비면 종이에 현장 정보의 금액과 부가세가 나온다(ctrEff) */
+  /* 금액을 v 로 고친 뒤의 부가세 — 이 계약서의 것(지웠다가 다시 적으면 지우기 전에 보이던 것이 돌아온다). 금액을 적은 적이 없으면 화면에 보이던 현장 정보의 것.
+     모르던 것은 모르는 채로 — 알림이 남는다 */
+  const vatKeep=v=>linked?vat():ctrVatOk(ctr)?vatOf(ctr):blank()||!v?vat():'';
+  const vatHint=()=>blank()?'계약총금액을 비워 두면 현장 정보의 금액과 부가세가 나옵니다':linked?'견적서 총액은 부가세 별도입니다':vat()!==vatOf(p.info)&&(!ctrVatOk(ctr)||+ctr.amount===+p.info.amount)?`현장 정보의 부가세는 「${vatOf(p.info)}」입니다. 맞는지 확인해 주세요`:'';
   const estPick=`<div class="field full"><label>견적서 연동 ${linked?'<span class="tag" style="font-size:9px;vertical-align:2px">연동 중</span>':''}</label>
     <select data-ctrest style="width:100%">
       <option value="">연동 안 함 — 금액을 직접 입력</option>
@@ -6103,7 +6325,9 @@ function ctrEditor(c,p,ctr){
     ${ctrField('date','계약일','date',ctr.date)}
     ${ctrField('start','착공일','date',ctr.start)}
     ${ctrField('end','준공예정일','date',ctr.end)}
-    ${ctrMoneyField('amount','계약총금액 (부가세별도)',ctr.amount,amtBadge)}
+    ${ctrMoneyField('amount',`계약총금액 (부가세<span data-ctrvat>${vat()}</span>)`,ctr.amount,amtBadge,vat())}
+    <div class="field"><label>부가세</label><select data-ctrf="vat"${linked||blank()?' disabled':''}>${['별도','포함'].map(v=>`<option${v===vat()?' selected':''}>${v}</option>`).join('')}</select>
+      <div class="hint">${vatHint()}</div></div>
     ${ctrField('defectRate','하자보수 보증금율','text',ctr.defectRate)}
     ${ctrField('defectMonths','하자담보 책임기간(개월)','text',ctr.defectMonths)}
     ${ctrField('delayRate','지체상금율','text',ctr.delayRate)}
@@ -6129,10 +6353,10 @@ function ctrEditor(c,p,ctr){
   document.getElementById('ctrWord').onclick=()=>exportCtrWord(ctr);
   document.getElementById('ctrReload').onclick=()=>{
     if(!confirm('공사명·주소·기간·금액·고객명을 현장 정보로 다시 채울까요?'))return;
-    const i=p.info,nm=i.name||'';
-    ctr.siteName=nm+(/인테리어|공사/.test(nm)?' 공사':' 인테리어 공사');
+    const i=p.info;
+    ctr.siteName=ctrSiteName(i.name||'');
     ctr.siteAddr=i.address||'';ctr.start=i.start||'';ctr.end=i.end||'';
-    ctr.amount=i.amount||'';ctr.clientCo=i.client||'';
+    ctrSetAmt(ctr,i.amount||'',+i.amount?vatOf(i):'');ctr.clientCo=i.client||'';
     save();render();toast('현장 정보를 불러왔습니다');
   };
   const payRefresh=()=>{const amts=ctrPayAmounts(ctr);
@@ -6145,13 +6369,13 @@ function ctrEditor(c,p,ctr){
    if(sel)sel.onchange=()=>{
      ctr.estId=sel.value||'';
      if(ctr.estId){const est=ctrEst(p,ctr);
-       if(est){ctr.amount=estCalc(est).grand;save();render();
+       if(est){ctrSetAmt(ctr,estCalc(est).grand,'별도');save();render();
          toast(`견적서 연동 — 계약총금액 ${won(ctr.amount)}`);return;}}
      save();render();toast('견적서 연동을 해제했습니다');
    };}
   /* 계약총금액 — 치는 동안 콤마를 찍고 밑의 한글 금액을 같이 굴린다 */
   {const mi=c.querySelector('[data-money]'),koEl=c.querySelector('[data-money-ko]');
-   const koPaint=n=>{if(koEl)koEl.textContent=ctrAmtKo(n);};
+   const koPaint=n=>{if(koEl)koEl.textContent=ctrAmtKo(n,vatKeep(n)||vat());};
    if(mi)mi.addEventListener('input',()=>{
      const raw=mi.value;
      /* "2160만"처럼 단위를 쓰는 중에는 손대지 않는다 — 고쳐 쓰면 커서가 튄다. 정리는 칸을 벗어날 때 */
@@ -6164,17 +6388,25 @@ function ctrEditor(c,p,ctr){
      try{mi.setSelectionRange(i,i);}catch(e){}
      koPaint(n);
    });}
+  /* 금액을 고친 뒤에는 부가세 자리만 바꾼다 — 화면을 다시 그리면 바로 누른 단추가 안 눌리고 이어서 친 글자가 사라진다 */
+  const vatPaint=()=>{const s=c.querySelector('[data-ctrf="vat"]');s.value=vat();s.disabled=!!linked||blank();s.nextElementSibling.textContent=vatHint();
+    c.querySelector('[data-ctrvat]').textContent=vat();c.querySelector('[data-money-ko]').textContent=ctrAmtKo(ctr.amount,vat());};
   c.querySelectorAll('[data-ctrf]').forEach(inp=>inp.onchange=()=>{
-    const money=inp.hasAttribute('data-money');
+    const money=inp.hasAttribute('data-money'), was=vat();
     const v=money?moneyNum(inp.value):inp.value;
     if(money){inp.value=v?numf(v):'';
-      const ko=c.querySelector('[data-money-ko]');if(ko)ko.textContent=ctrAmtKo(v);}
+      const ko=c.querySelector('[data-money-ko]');if(ko)ko.textContent=ctrAmtKo(v,vat());}
     if(inp.dataset.ctrf==='amount'&&ctr.estId){
       if(v===Math.floor(+ctr.amount||0))return;   /* 다시 쳐 넣었을 뿐이면 연동 유지 */
       /* 금액을 손으로 고치면 연동을 푼다 — 안 그러면 다음에 열 때 되돌아간다 */
-      ctr.estId='';ctr.amount=v;save();render();
-      toast('금액을 직접 입력해 견적서 연동을 해제했습니다');return;}
-    ctr[inp.dataset.ctrf]=v;save();payRefresh();});
+      ctr.estId='';ctrSetAmt(ctr,v,vatKeep(v));save();render();
+      toast('금액을 직접 입력해 견적서 연동을 해제했습니다'+(v?` · 부가세 ${vat()}`:''));return;}
+    const k=inp.dataset.ctrf;
+    if(k==='vat')ctrSetAmt(ctr,ctr.amount,v);
+    else if(money)ctrSetAmt(ctr,v,vatKeep(v));
+    else ctr[k]=v;
+    save();if(k==='vat')render();
+    else{if(money){vatPaint();if(v&&vat()!==was)toast(`이 계약서의 부가세는 「${vat()}」입니다. 맞는지 확인해 주세요`);}payRefresh();}});
   c.querySelectorAll('tr[data-pay]').forEach(tr=>{
     const pm=ctr.payments.find(x=>x.id===tr.dataset.pay);if(!pm)return;
     tr.querySelectorAll('.ci').forEach(inp=>inp.addEventListener('input',()=>{pm[inp.dataset.pf]=inp.value;save();payRefresh();}));
@@ -6203,7 +6435,7 @@ function ctrMainHtml(ctr){
       <tr><td class="k">공 사 장 소</td><td class="v">${esc(ctr.siteAddr||'')}</td></tr>
       <tr><td class="k">착 공 일</td><td class="v">${ctrDateFmt(ctr.start)}</td></tr>
       <tr><td class="k">준 공 예 정 일</td><td class="v">${ctrDateFmt(ctr.end)}</td></tr>
-      <tr><td class="k">계 약 총 금 액</td><td class="v"><b>일금 ${wonHangul(amt)}원 원정( ₩ ${numf(amt)} ) –부가세별도</b></td></tr>
+      <tr><td class="k">계 약 총 금 액</td><td class="v"><b>일금 ${wonHangul(amt)}원정( ₩ ${numf(amt)} ) –부가세${ctrVat(ctr)}</b></td></tr>
       ${payRows}
       <tr><td class="k">하자보수 보증금율</td><td class="v">${esc(ctr.defectRate||'')}</td></tr>
       <tr><td class="k">하자담보 책임기간</td><td class="v">${esc(ctr.defectMonths||'')}개월</td></tr>
@@ -6255,18 +6487,20 @@ function ctrEff(ctr){
   if(!eff.siteAddr)eff.siteAddr=i.address||'';
   if(!eff.start)eff.start=i.start||'';
   if(!eff.end)eff.end=i.end||'';
-  if(!+eff.amount)eff.amount=i.amount||'';
+  if(!+eff.amount)ctrSetAmt(eff,i.amount||'',vatOf(i));
   if(!eff.clientCo)eff.clientCo=i.client||'';
   if(!eff.bank)eff.bank=CO().bank||'';
   return eff;
 }
+/* 새해 앞뒤에 해가 안 바뀐 공사기간이 계약서에 그대로 찍히지 않게 — 준공이 착공보다 앞이거나, 착공이 계약일보다 반년 넘게 앞이면 묻는다 */
+const ctrDaysOk=e=>{const k=[e.date,e.start,e.end]+'',ok=!e.start||dayOk.has(k)||!(e.end&&e.end<e.start||e.date&&daysBetween(e.start,e.date)>180)||confirm(`계약일 ${fdateF(e.date)}\n공사기간 ${fdateF(e.start)} ~ ${fdateF(e.end)}\n\n이대로 계약서에 나갑니다. 날짜가 맞나요?`);if(ok)dayOk.add(k);return ok;};
 function openCtrPreview(ctr){
-  const e=ctrEff(ctr);
+  const e=ctrEff(ctr);if(!ctrDaysOk(e))return;
   showPreview('공사계약서',[ctrCoverHtml(e),ctrMainHtml(e),ctrSignHtml(e),...ctrTermsPages()],false);
 }
 /* 계약서 → 워드(.doc): 페이지를 페이지 나눔으로 이어붙이고, 워드가 못 읽는 SVG(로고·도장)는 제외 */
 function exportCtrWord(ctr){
-  const e=ctrEff(ctr);
+  const e=ctrEff(ctr);if(!ctrDaysOk(e))return;
   const html=[ctrCoverHtml(e),ctrMainHtml(e),ctrSignHtml(e),...ctrTermsPages()]
     .map((pg,i)=>`<div${i?' style="page-break-before:always"':''}>${pg}</div>`).join('')
     .replace(/<svg[\s\S]*?<\/svg>/g,'');
@@ -6357,9 +6591,13 @@ function openForm(type,existing,preset){
   const cfg=FORMS[type],editing=!!existing,data=existing||preset||{};
   /* 창을 연 현장을 id로 잡아 둔다 — 열린 사이 최신본을 받으면 proj()·existing은 다른 현장이나 옛 자료를 가리킨다 */
   const pid=proj()?.id,db0=DB;
+  /* 스펙북 단가는 자재만이다 — 견적서에 보이는 합친 단가를 적으면 노무가 두 번 들어가므로 알려 준다 */
+  const lab=type==='materials'&&data.estId?+(estItemById(proj(),data.estId)||{}).lp||0:0;
   const fh=cfg.fields.map(f=>{const val=data[f.k]!=null?data[f.k]:(f.t==='date'&&!editing&&(f.k==='date')?todayStr():'');
     let input;
-    if(f.t==='select')input=`<select name="${f.k}">${f.opt.map(o=>`<option ${String(val)===o?'selected':''}>${o}</option>`).join('')}</select>`;
+    /* 고르는 칸에 없는 값도 그대로 둔다 — 마감재의 그룹 이름으로 들어온 단가 · 지운 분류의 단가를 열어 저장하면 분류가 말없이 첫 줄로 바뀌었다 */
+    const keep=f.t==='select'&&(val?!f.opt.includes(String(val)):editing&&f.k==='cat');
+    if(f.t==='select')input=`<select name="${f.k}">${f.opt.map(o=>`<option ${String(val)===o?'selected':''}>${o}</option>`).join('')}${keep?`<option value="${esc(val)}" selected>${esc(val)||'미분류'}</option>`:''}</select>`;
     else if(f.t==='textarea')input=`<textarea name="${f.k}" placeholder="${f.hint||''}">${esc(val)}</textarea>`;
     else if(f.t==='images')input=`<div data-imgs="${f.k}">
       <input type="hidden" name="${f.k}" value="${esc(JSON.stringify(Array.isArray(val)?val:[]))}">
@@ -6372,7 +6610,7 @@ function openForm(type,existing,preset){
       <button type="button" class="btn sm" data-imgpaste="${f.k}" ${f.fix?'data-imgfix="1"':''} title="홈페이지에서 이미지 복사(캡쳐) 후 누르세요 — Ctrl+V도 됩니다">${svg(IC.copy)}캡쳐 붙여넣기</button>
       <button type="button" class="btn sm ghost" data-imgclear="${f.k}" style="color:var(--bad);${val?'':'display:none'}">삭제</button></div>`;
     else input=`<input name="${f.k}" type="${f.t||'text'}" value="${esc(val)}" ${f.dl?`list="dl-${f.dl}"`:''} ${f.t==='number'?'step="any"':''}>`;
-    return`<div class="field ${f.full?'full':''} ${f.money?'money':''}"><label>${f.l}${f.req?' <span class="req">*</span>':''}</label>${input}${f.hint&&f.t!=='textarea'?`<span class="hint">${f.hint}</span>`:''}</div>`;
+    return`<div class="field ${f.full?'full':''} ${f.money?'money':''}"><label>${f.l}${f.req?' <span class="req">*</span>':''}</label>${input}${f.hint&&f.t!=='textarea'?`<span class="hint">${lab&&f.k==='price'?`자재 단가만 적습니다. 노무 ${won(lab)}은 견적서에서 따로 더해집니다`:f.hint}</span>`:''}</div>`;
   }).join('');
   overlayEl=document.createElement('div');overlayEl.className='overlay';
   overlayEl.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2>${editing?'수정':'추가'} · ${cfg.title}</h2><div class="msub">${cfg.sub}</div>
@@ -6406,20 +6644,24 @@ function openForm(type,existing,preset){
     h.innerHTML='<b>R 레빗 연동 품목</b> — 품명·브랜드·규격·세부내역·단위·수량은 레빗에서 고치고 <b>앱으로 보내기</b>를 다시 누르세요. 단가·사진·상태·비고는 여기서 관리합니다.';
     overlayEl.querySelector('#entForm').before(h);
   }
-  /* 이 창만 닫는다 — 저장이 최신본을 넣느라 잠깐 기다리는 사이 닫히거나, 남은 Esc 리스너가 다음 창을 닫지 않게 */
-  const me=overlayEl,close=()=>{me.remove();if(overlayEl===me)overlayEl=null;};
-  overlayEl.addEventListener('mousedown',e=>{if(e.target===overlayEl)close();});
-  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k);}});
+  /* 이 창만 닫는다 — 저장이 최신본을 넣느라 잠깐 기다리는 사이 이 창이 닫히고 다음 창이 열려도, 그 창을 닫지 않게 */
+  const me=overlayEl,close=()=>{me.remove();if(overlayEl===me)overlayEl=null;if(me._kept)inChain(()=>durableWrite(me._kept,null));};
+  if(!editing)me._new={type,pid,id:uid()};   /* 넣을 항목의 id 를 미리 정한다 — 이미 들어갔는지 이것으로 안다 */
+  me.addEventListener('mousedown',e=>{if(e.target===me)me._esc();});
+  me._esc=askLeave(me,close);
   overlayEl.querySelector('#cancelBtn').onclick=close;
   /* 이미지 필드 처리 — fix 필드(마감재·자재 사진)는 항상 동일 규격(720×540)으로 크롭 */
-  const setFieldImg=async(k,file,fix)=>{
+  /* 사진 읽기는 한 줄로 세우고, 저장은 그 줄이 끝난 뒤에 한다 — 읽는 중에 저장하면 그 사진이 말없이 빠졌다 */
+  let imgRead=null;
+  const readImg=fn=>{const t=imgRead=(imgRead||Promise.resolve()).then(fn,fn).finally(()=>{if(imgRead===t)imgRead=null;});return t;};
+  const setFieldImg=(k,file,fix)=>readImg(async()=>{
     const du=await(fix?normSpecImage(file):compressImage(file,file.type==='image/png'?900:640));
     if(!du){alert('이미지를 읽지 못했습니다.');return false;}
     overlayEl.querySelector(`input[name="${k}"]`).value=du;
     const pv=overlayEl.querySelector(`[data-imgprev="${k}"]`);pv.src=du;pv.style.display='';
-    overlayEl.querySelector(`[data-imgclear="${k}"]`).style.display='';
+    overlayEl.querySelector(`[data-imgclear="${k}"]`).style.display='';keepHidden();
     return true;
-  };
+  });
   overlayEl.querySelectorAll('[data-imgpick]').forEach(fi=>fi.onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     await setFieldImg(fi.dataset.imgpick,f,!!fi.dataset.imgfix);
@@ -6453,16 +6695,17 @@ function openForm(type,existing,preset){
   overlayEl.querySelectorAll('[data-imgs]').forEach(wrap=>{
     const hid=wrap.querySelector('input[type=hidden]'),grid=wrap.querySelector('.imgs-grid');
     const get=()=>{try{return JSON.parse(hid.value||'[]');}catch(e){return[];}};
-    const setv=a=>{hid.value=JSON.stringify(a);draw();};
+    const setv=a=>{hid.value=JSON.stringify(a);draw();keepHidden();};   /* 숨은 사이에 다 읽힌 사진도 남긴다 */
     const draw=()=>{grid.innerHTML=get().map((du,i)=>`<div style="position:relative"><img src="${du}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)">
       <button type="button" data-imgdel="${i}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:var(--bad);color:#fff;font-size:12px;cursor:pointer;line-height:1">×</button></div>`).join('');
       grid.querySelectorAll('[data-imgdel]').forEach(b=>b.onclick=()=>{const a=get();a.splice(+b.dataset.imgdel,1);setv(a);});};
     draw();
-    wrap.querySelector('[data-imgsadd]').onchange=async e=>{
-      const fs=[...e.target.files];if(!fs.length)return;
-      const a=get();
-      for(const f of fs){const du=await compressImage(f);if(du)a.push(du);}
-      setv(a);e.target.value='';
+    wrap.querySelector('[data-imgsadd]').onchange=e=>{
+      const inp=e.target,fs=[...inp.files];if(!fs.length)return;
+      readImg(async()=>{const a=[];
+        for(const f of fs){const du=await compressImage(f);if(du)a.push(du);}
+        setv([...get(),...a]);inp.value='';
+        if(a.length<fs.length)alert(`사진 ${fs.length-a.length}장은 읽지 못해 넣지 못했습니다. JPG로 바꿔 다시 넣어 주세요.`);});
     };
   });
   const del=overlayEl.querySelector('#delBtn');
@@ -6485,15 +6728,24 @@ function openForm(type,existing,preset){
   };
   overlayEl.querySelector('#entForm').onsubmit=async e=>{e.preventDefault();
     const fm=e.target;if(fm.dataset.busy)return;   /* 최신본을 넣는 사이 두 번 눌러 두 번 들어가지 않게 */
+    if(imgRead){fm.dataset.busy=1;toast('사진을 읽는 중입니다. 다 읽으면 저장합니다');
+      while(imgRead)await imgRead.catch(()=>{});
+      delete fm.dataset.busy;if(!fm.isConnected)return;}   /* 기다리는 사이 창을 닫았으면 저장하지 않는다 */
     const fd=new FormData(fm),obj={};
     cfg.fields.forEach(f=>{let v=fd.get(f.k);if(f.t==='number')v=v===''?'':Number(v);if(f.t==='images'){try{v=JSON.parse(v||'[]');}catch(err){v=[];}}obj[f.k]=v;});
     for(const f of cfg.fields)if(f.req&&(obj[f.k]===''||obj[f.k]==null)){alert(`'${f.l}' 항목을 입력해 주세요.`);return;}
+    /* 이번에 고친 날짜만 본다. 적다 꺼져 다시 열어 준 창(_was 가 빈 창)은 적던 날짜가 처음 값으로 들어 있어 모두 본다 */
+    const kept=fm.closest('.overlay')._was===null,fresh=cfg.fields.filter(f=>f.t==='date'&&obj[f.k]&&(kept||obj[f.k]!==data[f.k])),off=fresh.filter(f=>oddYear(type,f.k,obj[f.k])&&!dayOk.has(type+obj[f.k]));
+    if(fresh.length&&obj.start&&obj.end&&obj.end<obj.start){alert(`끝나는 날(${fdateF(obj.end)})이 시작하는 날(${fdateF(obj.start)})보다 앞입니다. 날짜를 확인해 주세요.`);return;}
+    if(off.length&&!confirm(`${off.map(f=>f.l+' '+fdateF(obj[f.k])).join('\n')}\n\n오늘은 ${fdateF(todayStr())}입니다. 날짜(해)가 맞나요?`))return;
+    off.forEach(f=>dayOk.add(type+obj[f.k]));
     /* 창이 열린 사이 받아 둔 최신본이 있으면 먼저 넣고 그 위에 저장한다(옛 기준으로 올려 멈추지 않게) — 고치는 항목을 다른 기기가 그대로 두었을 때만 */
     const T=DB_FORM_TARGET[type],q=x=>x?canon(x):'';
     fm.dataset.busy=1;
     await catchUp(d=>{if(!editing)return true;const P=d.projects.find(x=>x.id===pid);
       return q(existing)===q(type==='info'?P&&P.info:type==='company'?d.company:((T?d[T]:P&&P[type])||[]).find(x=>existing.id&&x.id===existing.id));});
     delete fm.dataset.busy;
+    const was=JSON.stringify(DB);
     cfg.fields.forEach(f=>{if(f.dl==='trades'&&obj[f.k])addTrade(obj[f.k]);});
     /* 창을 연 현장·항목을 지금 자료에서 id로 다시 찾아 넣는다 — 그 사이 받은 최신본에서 지워졌으면 입력을 사본으로 남긴다 */
     const p=DB.projects.find(x=>x.id===pid);
@@ -6505,18 +6757,26 @@ function openForm(type,existing,preset){
       keepLostInput(db0).then(ok=>{if(ok){close();render();}});return;
     }
     if(type==='info'||type==='company'||editing)Object.assign(tgt,obj);
-    else{obj.id=uid();(tgt[T||type]=tgt[T||type]||[]).push(obj);}
+    else{obj.id=me._new.id;(tgt[T||type]=tgt[T||type]||[]).push(obj);
+      /* 단가 · 마감재는 화면 밖 맨 아래에 들어가 안 들어간 줄 알고 또 넣는다. 보기 전용 창에서는 띄우지 않는다 — 저장되지 않는다는 경고를 가린다 */
+      if(!readOnly)toast(`${cfg.title}에 추가했습니다 — ${[obj.name,obj.title,obj.desc,obj.vendor,obj.phase,obj.kind].find(v=>v?.trim())||'이름 없음'}`);}
     if(type==='workers')upsertWorkerDB(editing?tgt:obj); /* 현장 출력 기록 → 작업자 명부 자동 반영 */
+    if(type==='workers'&&!editing&&obj.date){const m=obj.date.slice(0,7);const old=m<todayStr().slice(0,7);if(old||m!==(state.laborMonth||state.laborSeen?.[pid])){state.laborMonth=old?m:null;state.laborSeen={[pid]:m};}}   /* 노무비를 넣은 달로 — 넣은 줄이 안 보이면 또 넣는다. 지난달이면 고른 것으로 쳐서 이어 넣는 것도 그 달 */
     if(type==='materials')syncMaterialToEst(p,editing?tgt:obj); /* 마감재 수정 → 연동된 견적서 품목에 역반영 */
-    save();close();render();
+    /* 고친 것 없이 「저장」이면 올리지 않는다 — 2~3MB 를 다시 올리고 판 번호를 바꿔 다른 기기와 엇갈리던 것. 안 올라간 것이 있거나 기기 저장이 고장 났거나 서버에 장부가 아직 없으면 예전처럼 다시 해 본다 */
+    let ok;if(syncDirty||cacheFault||cloudState==='empty'||JSON.stringify(DB)!==was)ok=save();else toast('고친 내용이 없습니다');
+    close();render();
+    if(me._kept&&!await ok&&!await save())keepDraft(me);   /* 적어 둔 사본만큼 자리가 모자라 장부를 못 적었을 수 있다 — 사본을 지웠으니 한 번 더, 그래도 못 적으면 사본을 도로 둔다 */
   };
   if(!IS_TOUCH)setTimeout(()=>{const el=overlayEl?.querySelector('input,select,textarea');el&&el.focus();},30);
 }
 
 /* ===== new project ===== */
-function newProject(){const id=uid();
-  DB.projects.push({id,info:{name:'새 프로젝트',client:'',contact:'',address:'',area:'',siteInfo:'',manager:'',entryNo:'',amount:0,vat:'별도',start:'',end:'',status:'진행중',statusMemo:'',memo:''},todos:[],schedule:[],payments:[],materials:[],orders:[],logs:[],photos:[],expenses:[],workers:[],as:[],files:[]});
-  seeProj(id);state.tab='schedule';state.siteSub='sched';save();render();openForm('info',proj().info);}   /* 새 현장은 요약이 비어 있으니 예전처럼 일정 탭으로 */
+function newProject(){
+  /* 눌렀다 취소할 때마다 빈 현장이 하나씩 쌓였다 — 아무것도 적지 않은 것이 있으면 새로 만들지 않고 그것을 다시 연다 */
+  const old=DB.projects.find(p=>p.info.name==='새 프로젝트'&&p.info.status==='진행중'&&Object.entries(p.info).every(([k,v])=>!v||/^(name|vat|status)$/.test(k))&&Object.entries(p).every(([k,v])=>k==='id'||k==='info'||!v||!Object.keys(v).length)),id=old?old.id:uid();
+  if(!old)DB.projects.push({id,info:{name:'새 프로젝트',client:'',contact:'',address:'',area:'',siteInfo:'',manager:'',entryNo:'',amount:0,vat:'별도',start:'',end:'',status:'진행중',statusMemo:'',memo:''},todos:[],schedule:[],payments:[],materials:[],orders:[],logs:[],photos:[],expenses:[],workers:[],as:[],files:[]});
+  seeProj(id);state.tab='schedule';state.siteSub='sched';if(!old)save();render();openForm('info',proj().info);}   /* 새 현장은 요약이 비어 있으니 예전처럼 일정 탭으로 */
 
 /* ===== 저장 · 백업 =====
    자동 저장(1.2초 지연)은 그대로 두고, 즉시 올리는 수단과
@@ -6524,8 +6784,10 @@ function newProject(){const id=uid();
    이력이 없다 — 파일 백업이 유일한 되돌리기 수단이다. */
 async function saveNow(){
   if(readOnly){roToast();return;}
+  /* 올리는 중이면 끝나기를 기다려 그 결과를 알린다 — 여기서 또 맡기면 저장 번호만 바뀌어 같은 장부를 한 번 더 올린다. 기다리던 홈 메모(0.6초)는 먼저 맡긴다 */
+  if(syncBusy){if(memoFlush)memoFlush();toast('이 기기에 보관 · 서버에 올리는 중입니다');while(syncBusy)await new Promise(r=>setTimeout(r,100));}
   /* 안 올라간 내용이 없으면 새로 올리지 않고 서버 최신본만 확인한다 — 고친 게 없는데 판 번호만 올려 다른 기기와 엇갈리던 것 */
-  if(syncReady&&!syncDirty&&!syncBusy&&!syncBlocked&&!cacheFault){await pullLatest();toast(pullFails?'서버를 확인하지 못했습니다 · 이 기기 자료는 그대로입니다':'서버 저장을 확인했습니다');return;}
+  if(syncReady&&!syncDirty&&!syncBusy&&!syncBlocked&&!cacheFault){await pullLatest();toast(syncDirty?'서버 저장 미확인 · 이 기기에 보관 중':pullFails?'서버를 확인하지 못했습니다 · 이 기기 자료는 그대로입니다':'서버 저장을 확인했습니다');return;}
   const ok=await save();
   /* 멈춤이면 — 진짜 충돌(다른 기기·다른 창)은 같은 창을 다시, 그 밖의 멈춤(서버 연결·기기 저장 공간)은 실제 이유를 알린다 */
   if(syncBlocked){const c=stopInfo&&stopInfo.cause;if(c==='server'||c==='tab')conflictDialog();else toast((STOP[c]||STOP.offline)[2],5000);return;}
@@ -6547,15 +6809,6 @@ function exportBackup(silent){
     return true;
   }catch(e){toast('백업 파일 만들기에 실패했습니다');return false;}
 }
-/* 백업 파일인지 확인하고 요약을 낸다. 아니면 null. */
-function backupSummary(d){
-  if(!d||typeof d!=='object'||!Array.isArray(d.projects))return null;
-  return {np:d.projects.length,
-          nm:d.projects.reduce((s,pr)=>s+(((pr&&pr.materials)||[]).length),0)};
-}
-function restoreBackup(file){
-  toast('전체 덮어쓰기는 잠겨 있습니다. 백업 파일과 서버 자료 비교 후 복구 도구에서 진행하세요.');
-}
 
 function openBackup(){
   const ov=document.createElement('div');ov.className='overlay';
@@ -6563,10 +6816,8 @@ function openBackup(){
     <div class="msub">파일로 보관해 두면 무슨 일이 있어도 되돌릴 수 있습니다.</div>
     <div style="padding:16px 22px;display:flex;flex-direction:column;gap:10px">
       <button class="btn green" id="bkExp">백업 파일로 내보내기</button>
-      <button class="btn" id="bkImp">백업 파일에서 복원</button>
-      <button class="btn" id="bkTool">이전 버전 · 복구 도구 열기</button>
-      <input type="file" id="bkFile" accept="application/json,.json" hidden>
-      <div class="sub" style="line-height:1.65;margin-top:4px">복원은 지금 데이터를 <b>덮어씁니다</b>. 덮어쓰기 전 현재 상태를 자동으로 파일로 내려받으니, 잘못 복원해도 되돌릴 수 있습니다.</div>
+      <button class="btn" id="bkTool">이전 버전 · 복구 도구 열기 (백업 파일에서 복원)</button>
+      <div class="sub" style="line-height:1.65;margin-top:4px">복원은 복구 도구의 「3. 복원」에서 합니다. 지금 데이터를 <b>덮어씁니다</b>. 덮어쓰기 전 현재 상태를 자동으로 파일로 내려받으니, 잘못 복원해도 되돌릴 수 있습니다.</div>
     </div>
     <div class="modal-foot"><div class="right"><button class="btn" id="bkClose">닫기</button></div></div></div>`;
   document.body.appendChild(ov);
@@ -6576,9 +6827,6 @@ function openBackup(){
   ov.querySelector('#bkExp').onclick=()=>exportBackup();
   /* 복구 도구는 같은 창에서 연다 — 홈 화면 설치형(iOS)은 저장소가 앱 안에만 있어서 새 창으로 열면 못 본다 */
   ov.querySelector('#bkTool').onclick=()=>{if(syncDirty||syncBusy){toast('저장이 끝난 뒤 다시 눌러 주세요');return;}location.href='recover.html';};
-  const f=ov.querySelector('#bkFile');
-  ov.querySelector('#bkImp').onclick=()=>f.click();
-  f.onchange=()=>{const file=f.files&&f.files[0];if(file){close();restoreBackup(file);}};
 }
 
 /* ===== theme ===== */
@@ -6598,20 +6846,20 @@ document.getElementById('backupBtn').onclick=openBackup;
 if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 initTheme();
 (async function boot(){
+  try{const s=JSON.parse(localStorage.getItem(SES_KEY)||'null');if(s&&s.refresh_token)session=s;}catch(e){}
+  if(session)await peek().catch(()=>{});
   readOnly=!await writerLock();
   if(readOnly){const b=document.createElement('div');b.id='roBand';b.className='roband';
     b.innerHTML='다른 창에서 편집 중 — 이 창은 보기 전용입니다 (여기서 고친 내용은 저장되지 않습니다) <button class="btn sm">다른 창을 닫았으면 새로고침</button>';
     b.querySelector('button').onclick=()=>location.reload();document.querySelector('.appbar').after(b);}
   /* 저장 공간이 모자랄 때 브라우저가 이 앱 자료(미전송 보관함 포함)를 지우지 않게 한 번 요청 */
   try{navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});}catch(e){}
-  try{const s=JSON.parse(localStorage.getItem(SES_KEY)||'null');if(s&&s.refresh_token)session=s;}catch(e){}
   if(session){
     try{
-      if(Date.now()>session.exp){await refreshSession();}
-      else{clearTimeout(refT);refT=setTimeout(refreshSession,Math.max(30000,session.exp-Date.now()));}
+      if(Date.now()<=session.exp){clearTimeout(refT);refT=setTimeout(refreshSession,Math.max(30000,session.exp-Date.now()));}
     }catch(e){}
   }
-  if(session){await enterApp();}
+  if(session){await enterApp().catch(e=>{lockView('여는 중 문제가 생겼습니다 · 계속 같으면 백업 → 복구 도구');if(!cacheFault)setSync('bad','앱을 여는 중 문제',true);throw e;});}
   else{showLogin();}
 })();
 </script>
